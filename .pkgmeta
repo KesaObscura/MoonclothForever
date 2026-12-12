@@ -1,0 +1,9 @@
+package-as: MoonclothForever
+ignore:
+  - tests
+  - docs
+  - CLAUDE.md
+  - CURSEFORGE.md
+  - .gitattributes
+  - .gitignore
+  - .github

@@ -1,0 +1,24 @@
+## Interface: 16001
+## Title: Mooncloth Forever
+## Notes: A glowing icon on every character of your account as soon as Mooncloth is ready on one of your tailors. It stays until the Mooncloth is made.
+## Notes-deDE: Ein leuchtendes Symbol auf jedem Charakter deines Accounts, sobald Mondstoff bei einem deiner Schneider bereit ist. Es bleibt, bis der Mondstoff hergestellt ist.
+## Notes-ruRU: Светящийся значок на каждом персонаже учётной записи, как только луноткань готова у одного из ваших портных. Он остаётся, пока луноткань не будет сделана.
+## Notes-esES: Un icono brillante en cada personaje de tu cuenta en cuanto la tela lunar está lista en uno de tus sastres. Se queda hasta que la fabricas.
+## Notes-esMX: Un icono brillante en cada personaje de tu cuenta en cuanto la tela lunar está lista en uno de tus sastres. Se queda hasta que la fabricas.
+## Notes-frFR: Une icône lumineuse sur chaque personnage de ton compte dès que l'étoffe lunaire est prête chez l'un de tes tailleurs. Elle reste jusqu'à ce que l'étoffe soit fabriquée.
+## Notes-ptBR: Um ícone brilhante em cada personagem da sua conta assim que o Tecido Lunar fica pronto em um dos seus alfaiates. Ele fica até o tecido ser feito.
+## Notes-koKR: 재봉사 중 한 명의 달빛 옷감이 준비되면 계정의 모든 캐릭터에 빛나는 아이콘을 보여 줍니다. 달빛 옷감을 만들 때까지 남아 있습니다.
+## Notes-zhCN: 只要你的某个裁缝可以制作月布，账号下每个角色的屏幕上都会出现一个发光图标，直到月布做好为止。
+## Notes-zhTW: 只要你的某個裁縫可以製作月布，帳號下每個角色的畫面上都會出現一個發光圖示，直到月布做好為止。
+## Version: 1.0.0
+## IconTexture: Interface\Icons\INV_Fabric_MoonRag_01
+## AddonCompartmentFunc: MoonclothForever_OnCompartmentClick
+## AddonCompartmentFuncOnEnter: MoonclothForever_OnCompartmentEnter
+## AddonCompartmentFuncOnLeave: MoonclothForever_OnCompartmentLeave
+## SavedVariables: MoonclothForeverDB
+## Author: KesaObscura
+## X-License: MIT
+## X-Website: https://github.com/KesaObscura/MoonclothForever
+
+Locale.lua
+Core.lua
