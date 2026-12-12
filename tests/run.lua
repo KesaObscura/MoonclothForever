@@ -44,7 +44,12 @@ local function stored(name, at, realm)
   MoonclothForeverDB = MoonclothForeverDB or {}
   MoonclothForeverDB.seen = true
   MoonclothForeverDB.chars = MoonclothForeverDB.chars or {}
-  MoonclothForeverDB.chars[name .. "-" .. (realm or "Realm")] = { readyAt = at, name = name, realm = realm or "Realm", win = true }
+  MoonclothForeverDB.chars[name .. "-" .. (realm or "Realm")] = { readyAt = at, name = name, realm = realm or "Realm" }
+end
+local function prove(left)    -- the own Tailoring window names the wait once, then closes
+  M.open({ learned = true, cd = left })
+  M.pass(2)
+  M.close()
 end
 local function tip() icon().scripts.OnEnter(icon()) return table.concat(M.tooltip, "\n") end
 
@@ -473,9 +478,10 @@ end)
 test("cooldowns the game keeps to itself outside a fight change nothing and raise nothing", function()
   tailor(nil)
   stored("Tailor", M.server + DAY)
-  M.secretCd = true
   M.login(root)
   M.pass(15)
+  prove(DAY - 15)
+  M.secretCd = true
   M.open({ learned = true })
   M.pass(10)
   M.fire("SPELL_UPDATE_COOLDOWN")
@@ -546,9 +552,9 @@ test("a character that gave up Tailoring leaves the list with a chat line and ca
   ok(entry().book, "the spell book knew it")
   M.book = false
   M.login(root)
-  M.pass(5)
+  M.pass(16)
   ok(not entry().gone, "gone before the spell book can be believed")
-  M.pass(10)
+  M.pass(12)
   ok(entry().gone, "still listed")
   ok(M.said("Tailor no longer knows Mooncloth"), "chat line")
   eq(icon().shown, false)
@@ -588,11 +594,13 @@ test("a spell book that forgets the recipe for a moment loses no wait", function
   ok(not entry().gone and not M.said("no longer knows"), "left the list")
   M.book = false
   M.fire("SPELLS_CHANGED")
-  M.pass(10)
+  M.pass(15)
+  ok(entry().gone, "not hidden")
   M.book = true
   M.fire("SPELLS_CHANGED")
   M.pass(3)
   eq(entry().readyAt, at, "wait lost after leaving and coming back")
+  ok(not entry().gone, "did not come back while waiting")
   eq(icon().shown, false)
 end)
 
@@ -690,7 +698,6 @@ test("a window without a cooldown ends a stored wait only when it keeps saying s
   M.open({ learned = true })          -- the cooldown is not there yet
   M.pass(1)
   eq(icon().shown, false, "believed at the first look")
-  entry().win = nil
   for _ = 1, 5 do M.fire("TRADE_SKILL_LIST_UPDATE") M.pass(2) end
   eq(icon().shown, false, "believed before the window ever named a wait")
   M.window.cd = DAY - 20              -- now it is
@@ -710,6 +717,7 @@ test("a window that is not ready, closed, or shows an unlearned recipe changes n
   stored("Tailor", M.server + DAY)
   M.login(root)
   M.pass(15)
+  prove(DAY - 15)
   M.open({ learned = true, ready = false })
   M.pass(6)
   eq(icon().shown, false, "window not ready")
@@ -732,11 +740,13 @@ test("after a craft, a window without a cooldown does not light the icon", funct
   tailor(nil)
   M.noSpell = true
   M.login(root)
-  M.open({ learned = true })
+  M.open({ learned = true, cd = 30 * 60 })   -- the window names the last minutes of a wait
   M.pass(5)
+  M.jump(3600)
+  eq(icon().shown, true)
   craft(nil)
-  entry().win = true
-  M.pass(30)
+  M.window.cd = nil
+  M.pass(90)
   M.fire("TRADE_SKILL_LIST_UPDATE")
   M.pass(10)
   eq(icon().shown, false)

@@ -25,9 +25,9 @@ local dirty, scanDue, windowOpen = false, false, false
 local loginAt          -- GetTime() at login
 local sawWait = false  -- the game has named this character's running cooldown in this session
 local emptyAt          -- when the spell first named no cooldown against a stored wait
-local bookNo = 0       -- times in a row the spell book said the recipe is not known
+local bookNoAt         -- since when the spell book says the recipe is not known
+local winWait          -- the own Tailoring window named a wait in this session
 local emptyScans = 0   -- times in a row the open window showed the recipe without a cooldown
-local craftedAt        -- GetTime() of the last craft
 local limit = FALLBACK_CD + DAY  -- no wait can be longer than this
 local wasReady, primed = {}, false
 
@@ -187,7 +187,8 @@ local function Refresh()
   if not left then return end
   local c = db.chars[me.key]
   local book = InBook()
-  if book ~= false then bookNo = 0 end
+  if book ~= false then bookNoAt = nil end
+  if c and c.gone and (book == true or left > 0) then c.gone = nil end
   if left > 0 then
     sawWait, emptyAt = true, nil
     SetWait(left)
@@ -197,14 +198,12 @@ local function Refresh()
     -- the spell book knew the recipe on this character before and now says it is gone
     if c.gone then return end
     if c.book and book == false and loginAt and GetTime() - loginAt >= GRACE and not Foreign() then
-      -- believed when the spell book says so several times; the entry is kept, hidden
-      bookNo = bookNo + 1
-      if bookNo >= CONFIRM then
+      -- believed when the spell book still says so some seconds later; the entry is kept, hidden
+      bookNoAt = bookNoAt or GetTime()
+      if GetTime() - bookNoAt >= GRACE then
         c.gone = true
         wasReady[me.key] = nil
         Say(format(L.gone, c.name or me.key))
-      else
-        dirty = true
       end
       return
     end
@@ -235,18 +234,14 @@ local function Scan()
   if Num(cd) and cd > 0 then
     emptyScans = 0
     SetWait(cd)
-    local c = db.chars[me.key]
-    if c then c.win = true end
+    winWait = true
     return
   end
-  -- no cooldown shown: believed against a stored wait only when the window keeps saying so,
-  -- and not in the minute after a craft
-  if craftedAt and GetTime() - craftedAt < 60 then return end
+  -- no cooldown shown: believed against a stored wait only after this window named a wait in
+  -- this session, and when it keeps saying so
   emptyScans = emptyScans + 1
-  local c = db.chars[me.key]
-  local proven = c and c.win == true
-  SetReady(proven and emptyScans >= CONFIRM)
-  if proven and emptyScans < CONFIRM then scanDue = true end
+  SetReady(winWait and emptyScans >= CONFIRM)
+  if winWait and emptyScans < CONFIRM then scanDue = true end
 end
 
 -- the character just made Mooncloth
@@ -254,7 +249,7 @@ local function Crafted()
   if not db or not me then return end
   local c = Track(true)
   c.readyAt = Now() + BaseCooldown()
-  sawWait, emptyScans, craftedAt = false, 0, GetTime()
+  sawWait, winWait, emptyScans = false, false, 0
   dirty, scanDue = true, true
 end
 
@@ -610,6 +605,7 @@ local function Tick()
   end
   if scanDue then Scan() end
   if emptyAt and GetTime() - emptyAt >= SHORT then dirty = true end
+  if bookNoAt and GetTime() - bookNoAt >= GRACE then dirty = true end
   if dirty then Refresh() end
   Update()
   if icon and icon:IsShown() and TipIsMine() then

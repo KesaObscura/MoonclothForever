@@ -5,7 +5,7 @@ Mooncloth is ready on one of the account's tailors. Plain Lua 5.1, no libraries.
 the Forever series (Full Mana Forever, Full Health Forever, Last Breath Forever; same owner, same rules).
 Files load in TOC order: Locale.lua (9 languages) -> Core.lua (cooldown, icon, commands).
 Saved: `MoonclothForeverDB` (account-wide): `v`, `chars["Name-Realm"]` = {readyAt, name, realm,
-ignored, book, gone, win}, `pos` = {x, y}, `scale`, `locked`, `combat`, `sound`, `seen`.
+ignored, book, gone}, `pos` = {x, y}, `scale`, `locked`, `combat`, `sound`, `seen`.
 
 **Meant to stay small** (owner, 12 Dec): made once, then only the version changes for a new game
 version. No settings window, no new features without the owner.
