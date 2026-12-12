@@ -11,9 +11,8 @@ settings window.
 
 ## Mooncloth cooldown on every character: what it does
 
-- **All your tailors, on all your characters.** Log in once on each tailor and open its
-  Tailoring window; from then on every character on the same game account and computer shows
-  when that tailor's Mooncloth is ready.
+- **All your tailors, on all your characters.** Log in once on each tailor; from then on every
+  character on the same game account and computer shows when that tailor's Mooncloth is ready.
 - **An icon with the tailor's name.** Several tailors ready: the first name and "+1", "+2".
 - **Mooncloth timer.** Hover the icon for all tailors and the time each one still has to wait.
   Click it for the same list in chat.
@@ -32,7 +31,7 @@ Unzip the [release zip](https://github.com/KesaObscura/MoonclothForever/releases
 `World of Warcraft/_forever_/Interface/AddOns/` (folder `MoonclothForever`; take the release zip,
 not GitHub's green Code > Download ZIP).
 
-Then log in once on each tailor that can make Mooncloth, open its Tailoring window once, and
+Then log in once on each tailor that can make Mooncloth and
 type `/mcf`: each tailor is listed with "Ready" or the time left.
 
 ## Commands
@@ -58,7 +57,7 @@ type `/mcf`: each tailor is listed with "Ready" or the time left.
 ## FAQ: Mooncloth cooldown in WoW Forever
 
 - **How do I track the Mooncloth cooldown on my alts in WoW Forever?** Install Mooncloth Forever,
-  log in once on each tailor and open its Tailoring window. From then on every character of that
+  log in once on each tailor. From then on every character of that
   game account shows an icon when one of the tailors is ready.
 - **Does it track transmutes, the Salt Shaker or other profession cooldowns?** No. It is not a
   general profession cooldown tracker: it knows Mooncloth and nothing else.
@@ -71,7 +70,7 @@ type `/mcf`: each tailor is listed with "Ready" or the time left.
 - **Two game accounts or two computers?** Each keeps its own list. With two game windows of the
   same account open, the list follows the one you close last.
 - **A tailor I deleted, renamed or moved is still listed.** `/mcf forget Name` removes it.
-- **A tailor shows a wrong time.** Log in on it and open its Tailoring window.
+- **A tailor shows a wrong time.** Log in on it: the time is read again at every login.
 
 ## More addons for WoW Forever
 

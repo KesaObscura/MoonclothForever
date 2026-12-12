@@ -8,7 +8,7 @@ Mooncloth Forever is a small Tailoring addon for WoW Forever. It watches the Moo
 
 ## Mooncloth cooldown on every character: how it works
 
-1. Log in once on each tailor that can make Mooncloth and open its Tailoring window once.
+1. Log in once on each tailor that can make Mooncloth.
 2. Play any character of the same game account on the same computer.
 3. When a tailor is ready, the icon appears with its name. Make the Mooncloth and it goes out.
 4. Hover the icon, or type `/mcf`, for all your tailors and the time each one still has to wait.
@@ -42,11 +42,11 @@ Mooncloth Forever is a small Tailoring addon for WoW Forever. It watches the Moo
 
 ## FAQ: Mooncloth cooldown in WoW Forever
 
-- **How do I track the Mooncloth cooldown on my alts in WoW Forever?** Install Mooncloth Forever, log in once on each tailor and open its Tailoring window. From then on the Mooncloth cooldown is account-wide: every character of that game account shows an icon when one of the tailors is ready.
+- **How do I track the Mooncloth cooldown on my alts in WoW Forever?** Install Mooncloth Forever, log in once on each tailor. From then on the Mooncloth cooldown is account-wide: every character of that game account shows an icon when one of the tailors is ready.
 - **Is there a Mooncloth timer?** Yes: hover the icon or type `/mcf`. Each tailor is listed with "Ready" or the time left.
 - **Does it track transmutes, the Salt Shaker or other profession cooldowns?** No. Mooncloth Forever is not a general profession cooldown tracker: it knows Mooncloth and nothing else. That is why it needs no setup and no window.
 - **Does it work in Classic Era, Anniversary or retail?** No. It is made for the WoW Forever client (1.60.1) only.
-- **Why is my tailor not in the list?** Log in on that tailor and open its Tailoring window once.
+- **Why is my tailor not in the list?** Log in on that tailor. If it is still missing, open its Tailoring window once.
 - **I installed it and see nothing.** That is right as long as no tailor is ready. `/mcf` shows what it knows, `/mcf test` shows the icon.
 - **Where did the icon go?** It hides during a fight (switch that off with `/mcf combat`) and after a right-click (`/mcf show` brings it back). It goes out for good when the Mooncloth is made.
 - **Does it work across two game accounts or two computers?** No. Each game account on each computer keeps its own list.
