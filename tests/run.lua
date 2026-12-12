@@ -221,6 +221,7 @@ test("once the game has reported a cooldown, a missing one means ready", functio
   tailor(DAY)
   M.login(root)
   ok(MoonclothForeverDB.live, "live")
+  M.pass(15)
   M.cd = nil            -- the cooldown was reset
   M.fire("SPELL_UPDATE_COOLDOWN")
   M.pass(2)
@@ -263,6 +264,83 @@ test("a game without any cooldown call raises nothing", function()
   M.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-1", 18560)
   ok(entry(), "the craft is seen")
   eq(icon().shown, false)
+end)
+
+test("no answer in the first seconds after login does not end a stored wait", function()
+  tailor(nil)            -- the game has no cooldown data yet
+  MoonclothForeverDB = { live = true, chars = { ["Tailor-Realm"] = { readyAt = M.server + 2 * DAY } } }
+  M.login(root)
+  M.pass(3)
+  eq(icon().shown, false, "believed too early")
+  ok(entry().readyAt > M.server + DAY, "wait dropped")
+  tailor(2 * DAY)        -- the data arrives
+  M.pass(20)
+  eq(icon().shown, false)
+  M.cd = nil             -- later it really is gone
+  M.fire("SPELL_UPDATE_COOLDOWN")
+  M.pass(2)
+  eq(icon().shown, true)
+end)
+
+test("right after a craft a missing cooldown is not believed", function()
+  tailor(DAY)
+  M.login(root)
+  M.pass(15)
+  M.cd = nil
+  M.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-1", 18560)
+  M.pass(5)
+  eq(icon().shown, false)
+end)
+
+test("a craft counts under the usual number even after another one was stored", function()
+  tailor(nil)
+  MoonclothForeverDB = { spell = 55555 }
+  M.login(root)
+  M.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-1", 18560)
+  eq(icon().shown, false)
+end)
+
+test("a computer that has been on for more than 49 days reads the cooldown right", function()
+  M.uptime = 2 ^ 32 / 1000 + 5000
+  M.name, M.known = "Tailor", true
+  M.cd = { 4000, 4 * DAY }       -- started 1000 s ago, in the clock that started over
+  M.login(root)
+  ok(math.abs(entry().readyAt - (M.server + 4 * DAY - 1000)) <= 2, "left " .. (entry().readyAt - M.server))
+end)
+
+test("a realm with spaces gives one name for the character", function()
+  tailor(DAY)
+  M.realm = "Argent Dawn"
+  M.login(root)
+  ok(MoonclothForeverDB.chars["Tailor-ArgentDawn"], "key")
+end)
+
+test("events long after login are still read", function()
+  tailor(nil)
+  M.login(root)
+  M.pass(30)
+  tailor(DAY)
+  M.fire("SPELL_UPDATE_COOLDOWN")
+  M.pass(2)
+  eq(icon().shown, false, "cooldown event")
+  M.fire("PLAYER_REGEN_DISABLED")
+  M.combat = true
+  M.pass(5)
+  M.cd = nil
+  M.combat = false
+  M.fire("PLAYER_REGEN_ENABLED")
+  M.pass(2)
+  eq(icon().shown, true, "after the fight")
+end)
+
+test("an icon hidden while being dragged is put down and its place saved", function()
+  tailor(nil)
+  M.login(root)
+  icon().scripts.OnDragStart(icon())
+  icon().point = { "LEFT", UIParent, "LEFT", 50, 60 }
+  icon().scripts.OnHide(icon())
+  ok(not icon().moving, "still on the cursor")
+  eq(MoonclothForeverDB.pos.x, 50)
 end)
 
 -- combat ---------------------------------------------------------------------------------------
@@ -317,10 +395,52 @@ test("the profession window: learned and no cooldown means ready", function()
   MoonclothForeverDB = { chars = { ["Tailor-Realm"] = { readyAt = M.server + DAY } } }
   M.known = true
   M.login(root)
-  eq(icon().shown, false, "the stored wait holds")
+  M.pass(15)
   M.fire("TRADE_SKILL_LIST_UPDATE")
   M.pass(2)
-  eq(icon().shown, true)
+  eq(icon().shown, false, "a window that never named a cooldown does not end a wait")
+  MoonclothForeverDB.liveWindow = true
+  M.fire("TRADE_SKILL_LIST_UPDATE")
+  M.pass(2)
+  eq(icon().shown, true, "a window that has named one does")
+end)
+
+test("the profession window makes a new tailor ready and learns to be trusted", function()
+  M.name = "Tailor"
+  M.recipes = { [18560] = { item = 14342, learned = true } }
+  M.login(root)
+  M.fire("TRADE_SKILL_SHOW")
+  M.pass(2)
+  eq(icon().shown, true, "new tailor, no cooldown")
+  M.recipes[18560].cd = 500
+  M.fire("TRADE_SKILL_UPDATE")
+  M.pass(2)
+  eq(icon().shown, false)
+  ok(MoonclothForeverDB.liveWindow, "trusted from now on")
+end)
+
+test("after a craft, a window without a cooldown does not light the icon", function()
+  tailor(nil)
+  M.spellApi = "none"
+  M.recipes = { [18560] = { item = 14342, learned = true } }
+  M.login(root)
+  M.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-1", 18560)
+  M.pass(30)
+  M.fire("TRADE_SKILL_LIST_UPDATE")
+  M.pass(5)
+  eq(icon().shown, false)
+  ok(entry().readyAt > M.server + 3 * DAY)
+end)
+
+test("somebody else's profession window does not make this character a tailor", function()
+  alt()
+  M.linked = true
+  M.recipes = { [18560] = { item = 14342, learned = true } }
+  M.login(root)
+  M.fire("TRADE_SKILL_SHOW")
+  M.pass(3)
+  ok(not entry("Alt"), "tracked")
+  eq(icon().shown, false)
 end)
 
 test("another profession's window and an unlearned recipe change nothing", function()
@@ -386,6 +506,10 @@ test("the icon has a tooltip with every tailor and both hints", function()
   ok(not text:find("Gone", 1, true), "ignored character listed")
   ok(text:find("Drag to move", 1, true) and text:find("Right-click", 1, true), "hints")
   ok(text:find("Tailor") < text:find("Far") and text:find("Far") < text:find("Other"), "order")
+  entry().readyAt = M.server + 3 * DAY
+  icon().scripts.OnEnter(icon())
+  text = table.concat(M.tooltip, "\n")
+  ok(text:find("Tailor |", 1, true) < text:find("Far", 1, true), "this character stays first")
   M.slash("lock")
   icon().scripts.OnEnter(icon())
   ok(not table.concat(M.tooltip, "\n"):find("Drag to move", 1, true), "locked: no drag hint")
@@ -465,6 +589,8 @@ test("forget: this character stays away until it makes Mooncloth again", functio
   M.login(root)
   M.slash("forget")
   eq(icon().shown, false)
+  M.slash("forget Tailor")
+  ok(M.said("No character named Tailor"), "forgetting twice")
   M.fire("SPELL_UPDATE_COOLDOWN")
   M.pass(15)
   M.login(root)
@@ -487,6 +613,8 @@ test("forget by name removes another character; unknown names are said", functio
   } }
   M.login(root)
   eq(icon().shown, true)
+  M.slash("forget")
+  ok(M.said("No character named Alt") and not entry("Alt"), "a character that was never listed")
   M.slash("forget old")
   ok(not MoonclothForeverDB.chars["Old-Realm"], "Old stays")
   M.slash("forget Nobody")
@@ -517,6 +645,36 @@ test("switches flip and are saved; help lists every command", function()
   ok(M.said("/mcf test"), "unknown command shows the help")
 end)
 
+test("forgetting this character by its name works like without a name", function()
+  tailor(nil)
+  M.login(root)
+  M.slash("forget tailor")
+  M.login(root)
+  M.pass(15)
+  eq(icon().shown, false, "came back")
+  ok(entry().ignored, "kept as not tracked")
+end)
+
+test("a forgotten character on cooldown stays away too", function()
+  tailor(100)
+  M.login(root)
+  M.slash("forget")
+  M.fire("SPELL_UPDATE_COOLDOWN")
+  M.pass(200)
+  eq(icon().shown, false)
+  M.slash("")
+  ok(M.said("No tailor with Mooncloth seen yet"), "listed")
+end)
+
+test("a right-click during the test does not hide the icon afterwards", function()
+  tailor(nil)
+  M.login(root)
+  M.slash("test")
+  icon().scripts.OnClick(icon(), "RightButton")
+  M.slash("test")
+  eq(icon().shown, true)
+end)
+
 -- saved data -----------------------------------------------------------------------------------
 test("broken saved data is repaired, not fatal", function()
   tailor(DAY)
@@ -526,6 +684,10 @@ test("broken saved data is repaired, not fatal", function()
   local d = MoonclothForeverDB
   eq(d.scale, 1) eq(d.locked, false) eq(d.pos, nil) eq(d.spell, 18560) eq(d.combat, true) eq(d.sound, false)
   eq(d.chars[1], nil) eq(d.chars["A-B"], nil) eq(d.chars["C-D"].readyAt, 0)
+  d.chars["E-F"] = { readyAt = 0, name = {}, realm = 7 }
+  M.login(root)
+  M.pass(3)
+  eq(MoonclothForeverDB.chars["E-F"].name, nil)
   M.slash("")
   MoonclothForeverDB = "text"
   M.login(root)

@@ -11,14 +11,14 @@ local ICON = "Interface\\Icons\\INV_Fabric_MoonRag_01"
 local FALLBACK_CD = 4 * 86400     -- used only when the game names no cooldown
 local SHORT_CD = 5                -- cooldowns this short are not the recipe's own
 local WRAP = 2 ^ 32 / 1000
-local CAST_GRACE = 10             -- seconds after a craft in which "no cooldown" is not believed
+local GRACE = 10                  -- seconds after a craft or a login in which "no cooldown" is not believed
 local SIZE = 44
 local PREFIX = "|cffe6cc80Mooncloth Forever|r: "
 local DEFAULTS = { scale = 1, locked = false, combat = true, sound = false, spell = SPELL }
 
 local db, me, icon
 local inCombat, snoozed, testMode = false, false, false
-local dirty, scanDue, castAt = false, false, nil
+local dirty, scanDue, castAt, loginAt = false, false, nil, nil
 local wasReady, primed = {}, false
 
 local floor, ceil, format = math.floor, math.ceil, string.format
@@ -45,8 +45,10 @@ local function InitDB()
   for key, c in pairs(db.chars) do
     if type(key) ~= "string" or type(c) ~= "table" then
       db.chars[key] = nil
-    elseif type(c.readyAt) ~= "number" then
-      c.readyAt = 0
+    else
+      if type(c.readyAt) ~= "number" then c.readyAt = 0 end
+      if type(c.name) ~= "string" then c.name = nil end
+      if type(c.realm) ~= "string" then c.realm = nil end
     end
   end
   local p = db.pos
@@ -60,8 +62,9 @@ end
 local function ReadMe()
   local name = UnitName and UnitName("player")
   if IsSecret(name) or type(name) ~= "string" or name == "" then return end
-  local realm = (GetNormalizedRealmName and GetNormalizedRealmName()) or (GetRealmName and GetRealmName())
+  local realm = GetRealmName and GetRealmName()
   if IsSecret(realm) or type(realm) ~= "string" then realm = "" end
+  realm = realm:gsub("[%s%-]", "")
   me = { key = name .. "-" .. realm, name = name, realm = realm }
 end
 
@@ -97,7 +100,9 @@ local function SpellLeft(id)
   if not Num(start) or not Num(dur) then return end
   if dur <= SHORT_CD then return 0 end
   local now = GetTime()
-  if start > now + WRAP / 2 then start = start - WRAP end -- start from before the computer's last restart
+  -- the game counts the start in a clock that starts over: at a computer restart and after 49 days
+  if start > now + WRAP / 2 then start = start - WRAP
+  elseif start + dur < now - WRAP / 2 then start = start + WRAP end
   local left = start + dur - now
   if left > dur then left = dur end
   if left < 0 then left = 0 end
@@ -110,10 +115,18 @@ local function Call(f, ...)
   if ok and not IsSecret(a) then return a, b end
 end
 
+-- a linked, guild or NPC profession window shows somebody else's recipes
+local function Foreign()
+  local T = C_TradeSkillUI
+  if T and (Call(T.IsTradeSkillLinked) or Call(T.IsTradeSkillGuild) or Call(T.IsNPCCrafting)) then return true end
+  return Call(IsTradeSkillLinked) and true or false
+end
+
 local function Knows(id)
   if Call(C_SpellBook and C_SpellBook.IsSpellKnown, id) == true then return true end
   if Call(IsPlayerSpell, id) == true then return true end
   if Call(IsSpellKnown, id) == true then return true end
+  if Foreign() then return false end
   local info = Call(C_TradeSkillUI and C_TradeSkillUI.GetRecipeInfo, id)
   return type(info) == "table" and info.learned == true
 end
@@ -124,17 +137,23 @@ local function BaseCooldown()
   return FALLBACK_CD
 end
 
--- writes what was read for this character. `sure`: a missing cooldown really means "ready"
-local function Store(left, sure)
+-- writes what was read for this character. A missing cooldown ends a stored wait only when the
+-- source has named a real cooldown before (`trusted`), and not right after a craft or a login
+local function Store(left, trusted)
   local now = Now()
   if left > 0 then
     local c = Track()
     if c then c.readyAt = now + floor(left + 0.5) end
     return
   end
-  if castAt and now - castAt < CAST_GRACE then return end
-  local c = Track()
-  if c and (sure or db.live) then c.readyAt = 0 end
+  local old = db.chars[me.key]
+  if old and old.ignored then return end
+  if old and old.readyAt > now then
+    if not trusted then return end
+    if castAt and now - castAt < GRACE then return end
+    if loginAt and GetTime() - loginAt < GRACE then dirty = true return end
+  end
+  Track().readyAt = 0
 end
 
 -- reads the recipe's cooldown of the character that is logged in
@@ -146,7 +165,7 @@ local function Refresh()
   if not left then return end
   if left > 0 then db.live = true end
   local c = db.chars[me.key]
-  if left > 0 or Knows(db.spell) or (c and not c.ignored) then Store(left, false) end
+  if left > 0 or Knows(db.spell) or (c and not c.ignored) then Store(left, db.live) end
 end
 
 local function ItemOf(link)
@@ -159,6 +178,7 @@ local function Scan()
   scanDue = false
   if not db or not me or Fighting() then return end
   local T = C_TradeSkillUI
+  if Foreign() then return end
   if T and T.GetRecipeInfo then
     local id
     local info = Call(T.GetRecipeInfo, db.spell)
@@ -179,7 +199,9 @@ local function Scan()
     if id then
       db.spell = id
       local cd = Call(T.GetRecipeCooldown, id)
-      Store(Num(cd) and cd > SHORT_CD and cd or 0, true)
+      cd = Num(cd) and cd > SHORT_CD and cd or 0
+      if cd > 0 then db.liveWindow = true end
+      Store(cd, db.liveWindow)
       return
     end
   end
@@ -191,7 +213,9 @@ local function Scan()
         local id = not IsSecret(link) and type(link) == "string" and tonumber(link:match("enchant:(%d+)"))
         if id then db.spell = id end
         local cd = Call(GetTradeSkillCooldown, i)
-        Store(Num(cd) and cd > SHORT_CD and cd or 0, true)
+        cd = Num(cd) and cd > SHORT_CD and cd or 0
+        if cd > 0 then db.liveWindow = true end
+        Store(cd, db.liveWindow)
         return
       end
     end
@@ -377,15 +401,19 @@ local function CreateIcon()
   f.label:SetPoint("TOP", f, "BOTTOM", 0, -4)
 
   f:SetScript("OnDragStart", function(self)
-    if not db.locked then self:StartMoving() end
+    if not db.locked then self.dragging = true self:StartMoving() end
   end)
-  f:SetScript("OnDragStop", function(self)
+  local function Drop(self)
+    if not self.dragging then return end
+    self.dragging = nil
     self:StopMovingOrSizing()
     local p, _, rp, x, y = self:GetPoint(1)
     if type(p) == "string" and Num(x) and Num(y) then
       db.pos = { p = p, rp = type(rp) == "string" and rp or p, x = x, y = y }
     end
-  end)
+  end
+  f:SetScript("OnDragStop", Drop)
+  f:SetScript("OnHide", Drop) -- hidden while being dragged: it is put down where it is
   f:SetScript("OnClick", function(_, button)
     if button == "RightButton" then Snooze() end
   end)
@@ -410,7 +438,8 @@ end
 local function Forget(name)
   if name == "" then
     if not me then return end
-    local c = Track(true)
+    local c = db.chars[me.key]
+    if not c or c.ignored then Say(format(L.forgetNone, me.name)) return end
     c.ignored = true
     Say(format(L.forgotMe, me.name))
     Update()
@@ -500,8 +529,11 @@ boot:RegisterEvent("ADDON_LOADED")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:RegisterEvent("PLAYER_REGEN_DISABLED")
 boot:RegisterEvent("PLAYER_REGEN_ENABLED")
+if not (boot.RegisterUnitEvent and pcall(boot.RegisterUnitEvent, boot, "UNIT_SPELLCAST_SUCCEEDED", "player")) then
+  pcall(boot.RegisterEvent, boot, "UNIT_SPELLCAST_SUCCEEDED")
+end
 for _, e in ipairs({ "SPELL_UPDATE_COOLDOWN", "SPELLS_CHANGED", "NEW_RECIPE_LEARNED",
-    "UNIT_SPELLCAST_SUCCEEDED", "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE",
+    "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE",
     "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED" }) do
   pcall(boot.RegisterEvent, boot, e) -- an event this client does not have is left out
 end
@@ -512,6 +544,7 @@ boot:SetScript("OnEvent", function(_, event, a, _, c)
     if not db then InitDB() end
     ReadMe()
     inCombat = InCombatLockdown and InCombatLockdown() and true or false
+    loginAt = GetTime()
     CreateIcon()
     Refresh()
     Update()
@@ -528,7 +561,7 @@ boot:SetScript("OnEvent", function(_, event, a, _, c)
     dirty = true
     Update()
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
-    if a == "player" and not IsSecret(c) and c == db.spell then
+    if not IsSecret(a) and a == "player" and Num(c) and (c == db.spell or c == SPELL) then
       Crafted()
       Update()
     end

@@ -23,6 +23,7 @@ function M.reset()
   M.known = false       -- the spell book says the character knows the recipe
   M.spellApi = "new"    -- "new" (C_Spell), "old" (GetSpellCooldown), "none"
   M.baseCd = nil        -- GetSpellBaseCooldown in ms
+  M.linked = false      -- the open profession window is somebody else's
   M.recipes = nil       -- modern profession window: { [id] = { item =, learned =, cd = } }
   M.skills = nil        -- old profession window: { { item =, spell =, cd = }, ... }
   M.chat, M.sounds, M.timers, M.tickers = {}, {}, {}, {}
@@ -80,6 +81,7 @@ local function install()
       end,
       GetRecipeItemLink = function(id) local r = M.recipes[id] return r and ("|Hitem:" .. r.item .. ":0|h[x]|h") end,
       GetRecipeCooldown = function(id) local r = M.recipes[id] return r and r.cd end,
+      IsTradeSkillLinked = function() return M.linked end,
     }
   end
   if M.skills then
@@ -103,6 +105,7 @@ local function widget(kind, name)
     if e == "TRADE_SKILL_DATA_SOURCE_CHANGED" and M.oldEvents then error("unknown event") end
     self.events[e] = true
   end
+  function methods:RegisterUnitEvent(e, unit) self.events[e] = unit end
   function methods:SetText(t) self.text = t end
   function methods:GetText() return self.text end
   function methods:SetScale(s) self.scale = s end
@@ -150,7 +153,8 @@ function M.login(root)
 end
 function M.fire(event, ...)
   install()
-  if M.boot.events[event] then M.boot.scripts.OnEvent(M.boot, event, ...) end
+  local reg = M.boot.events[event]
+  if reg and (reg == true or reg == (...)) then M.boot.scripts.OnEvent(M.boot, event, ...) end
 end
 -- Lets time pass, second by second, like the game's timers do.
 function M.pass(sec)
