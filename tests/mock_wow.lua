@@ -88,6 +88,7 @@ local function install()
       if id == 18560 and w then return w.cd end
     end,
     IsTradeSkillReady = function() return not w or w.ready ~= false end,
+    GetChildProfessionInfo = function() return { professionID = 0 } end,
     IsTradeSkillLinked = function() return w and w.linked or false end,
     IsTradeSkillGuild = function() return w and w.guild or false end,
     IsNPCCrafting = function() return false end,

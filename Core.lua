@@ -9,7 +9,7 @@ local SPELL = 18560               -- Mooncloth, the recipe
 local ITEM = 14342                -- Mooncloth, the cloth
 local ICON = "Interface\\Icons\\INV_Fabric_MoonRag_01"
 local DAY = 86400
-local FALLBACK_CD = 4 * DAY       -- used only when the game names no cooldown length
+local FALLBACK_CD = 342000        -- 3 days 23 hours, as the game names it; used only when it names none
 local MIN_CD = 3600               -- a shorter cooldown under the recipe's number is not the recipe's own
 local SHORT = 5                   -- a wait this short is left to the clock
 local WRAP = 2 ^ 32 / 1000
@@ -81,9 +81,8 @@ local function ReadMe()
   local name = UnitName and UnitName("player")
   if IsSecret(name) or type(name) ~= "string" or name == "" then return end
   local realm = GetRealmName and GetRealmName()
-  if IsSecret(realm) or type(realm) ~= "string" then return end
-  realm = realm:gsub("[%s%-]", "")
-  if realm == "" then return end
+  if IsSecret(realm) or type(realm) ~= "string" then return end -- asked again later
+  realm = realm:gsub("[%s%-]", "") -- may stay empty: this game names no realm
   me = { key = name .. "-" .. realm, name = name, realm = realm }
 end
 
@@ -219,11 +218,11 @@ local function Scan()
   if not db or not me or not windowOpen then return end
   if Fighting() then scanDue = true return end
   local T = C_TradeSkillUI
-  if not T or not T.GetRecipeCooldown or Foreign() or Call(T.IsTradeSkillReady) == false then return end
+  if not T or not T.GetRecipeCooldown or Foreign() then return end
   -- another profession's window says nothing about Mooncloth
   local open, own = Call(T.GetBaseProfessionInfo), Call(T.GetProfessionInfoByRecipeID, SPELL)
   if type(open) == "table" and type(own) == "table" and Num(open.professionID) and Num(own.professionID)
-    and open.professionID ~= own.professionID and open.professionID ~= own.parentProfessionID then
+    and open.professionID > 0 and open.professionID ~= own.professionID and open.professionID ~= own.parentProfessionID then
     emptyScans = 0
     return
   end

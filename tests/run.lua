@@ -313,13 +313,13 @@ test("a game that never reports the cooldown: the craft starts the wait and relo
   eq(icon().shown, true, "ready after the wait")
 end)
 
-test("without any cooldown length the wait is four days; a tiny base cooldown is not believed", function()
+test("without any cooldown length the wait is the game's 95 hours; a tiny base cooldown is not believed", function()
   tailor(nil)
   M.baseCd = 1500
   M.login(root)
   craft(nil)
   M.pass(15)
-  near(entry().readyAt, M.server + 4 * DAY, 16)
+  near(entry().readyAt, M.server + 342000, 16)
 end)
 
 test("a stored wait ends early only when the game named it in this session and then drops it", function()
@@ -712,16 +712,12 @@ test("a window without a cooldown ends a stored wait only when it keeps saying s
   eq(icon().shown, true, "three looks in a row")
 end)
 
-test("a window that is not ready, closed, or shows an unlearned recipe changes nothing", function()
+test("a closed window or an unlearned recipe changes nothing", function()
   M.name = "Tailor"
   stored("Tailor", M.server + DAY)
   M.login(root)
   M.pass(15)
   prove(DAY - 15)
-  M.open({ learned = true, ready = false })
-  M.pass(6)
-  eq(icon().shown, false, "window not ready")
-  M.close()
   M.learnedAnywhere = true
   M.fire("TRADE_SKILL_LIST_UPDATE")
   M.close()
@@ -1209,19 +1205,39 @@ test("hide answers in test mode and when nothing is ready", function()
   eq(icon().shown, true)
 end)
 
-test("a login without a realm name waits for it instead of making a second entry", function()
+test("a login without a realm name waits for it; an empty realm name is a name", function()
   tailor(nil)
   M.realm = nil
   M.login(root)
   M.pass(3)
+  eq(next(MoonclothForeverDB.chars), nil, "tracked before the realm was read")
   M.realm = ""
   M.pass(3)
-  local n = 0
-  for _ in pairs(MoonclothForeverDB.chars) do n = n + 1 end
-  eq(n, 0)
-  M.realm = "Realm"
+  ok(MoonclothForeverDB.chars["Tailor-"], "not tracked with this game's empty realm name")
+end)
+
+-- what WoW Forever 1.60.1 answered on a tailor in the game (12 Dec): no realm name, profession
+-- ids 0, "not ready" for an open window, the cooldown by spell number
+test("the answers of the game itself: a tailor on cooldown is found at login and in the window", function()
+  M.name, M.realm, M.book = "Kesa", "", true
+  M.uptime = 4348227
+  M.cd = { 4225913.408, 342000 }
+  M.baseCd = 342000000
+  M.login(root)
+  M.pass(15)
+  local c = MoonclothForeverDB.chars["Kesa-"]
+  ok(c, "tailor not found at login")
+  near(c.readyAt, M.server + 219686, 20, "time left")
+  M.chat = {}
+  M.slash("")
+  ok(M.said("Kesa: ") and M.said("2d 13h"), table.concat(M.chat, " / "))
+  MoonclothForeverDB.chars = {}
+  M.noSpell = true
+  M.open({ learned = true, cd = 219686.265625, ready = false, profession = 0 })
   M.pass(3)
-  ok(entry(), "not tracked once the realm is known")
+  c = MoonclothForeverDB.chars["Kesa-"]
+  ok(c, "tailor not found in the window")
+  near(c.readyAt, M.server + 219686, 5, "time left from the window")
 end)
 
 test("a saved place the game refuses is dropped", function()
