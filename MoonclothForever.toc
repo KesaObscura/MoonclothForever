@@ -1,15 +1,15 @@
 ## Interface: 16001
 ## Title: Mooncloth Forever
-## Notes: A glowing icon on every character of your account as soon as Mooncloth is ready on one of your tailors. It stays until the Mooncloth is made.
-## Notes-deDE: Ein leuchtendes Symbol auf jedem Charakter deines Accounts, sobald Mondstoff bei einem deiner Schneider bereit ist. Es bleibt, bis der Mondstoff hergestellt ist.
-## Notes-ruRU: Светящийся значок на каждом персонаже учётной записи, как только луноткань готова у одного из ваших портных. Он остаётся, пока луноткань не будет сделана.
-## Notes-esES: Un icono brillante en cada personaje de tu cuenta en cuanto la tela lunar está lista en uno de tus sastres. Se queda hasta que la fabricas.
-## Notes-esMX: Un icono brillante en cada personaje de tu cuenta en cuanto la tela lunar está lista en uno de tus sastres. Se queda hasta que la fabricas.
-## Notes-frFR: Une icône lumineuse sur chaque personnage de ton compte dès que l'étoffe lunaire est prête chez l'un de tes tailleurs. Elle reste jusqu'à ce que l'étoffe soit fabriquée.
-## Notes-ptBR: Um ícone brilhante em cada personagem da sua conta assim que o Tecido Lunar fica pronto em um dos seus alfaiates. Ele fica até o tecido ser feito.
-## Notes-koKR: 재봉사 중 한 명의 달빛 옷감이 준비되면 계정의 모든 캐릭터에 빛나는 아이콘을 보여 줍니다. 달빛 옷감을 만들 때까지 남아 있습니다.
-## Notes-zhCN: 只要你的某个裁缝可以制作月布，账号下每个角色的屏幕上都会出现一个发光图标，直到月布做好为止。
-## Notes-zhTW: 只要你的某個裁縫可以製作月布，帳號下每個角色的畫面上都會出現一個發光圖示，直到月布做好為止。
+## Notes: Mooncloth cooldown reminder: a glowing icon on every character as soon as Mooncloth is ready on one of your tailors, with the tailor's name. Hover it for all tailors and their cooldowns.
+## Notes-deDE: Mondstoff-Erinnerung: ein leuchtendes Symbol auf jedem Charakter, sobald Mondstoff bei einem deiner Schneider bereit ist, mit dem Namen des Schneiders. Der Tooltip zeigt alle Schneider und ihre Abklingzeiten.
+## Notes-ruRU: Напоминание о луноткани: светящийся значок на каждом персонаже, как только луноткань готова у одного из ваших портных, с именем портного. Подсказка показывает всех портных и время восстановления.
+## Notes-esES: Recordatorio de tela lunar: un icono brillante en cada personaje en cuanto la tela lunar está lista en uno de tus sastres, con el nombre del sastre. Pasa el ratón para ver todos los sastres y sus tiempos de reutilización.
+## Notes-esMX: Recordatorio de tela lunar: un icono brillante en cada personaje en cuanto la tela lunar está lista en uno de tus sastres, con el nombre del sastre. Pasa el ratón para ver todos los sastres y sus tiempos de reutilización.
+## Notes-frFR: Rappel d'étoffe lunaire : une icône lumineuse sur chaque personnage dès que l'étoffe lunaire est prête chez l'un de tes tailleurs, avec le nom du tailleur. Survole-la pour voir tous les tailleurs et leurs temps de recharge.
+## Notes-ptBR: Lembrete de Tecido Lunar: um ícone brilhante em cada personagem assim que o Tecido Lunar fica pronto em um dos seus alfaiates, com o nome do alfaiate. Passe o mouse para ver todos os alfaiates e suas recargas.
+## Notes-koKR: 달빛 옷감 알림: 재봉사 중 한 명의 달빛 옷감이 준비되면 모든 캐릭터에 재봉사 이름과 함께 빛나는 아이콘을 보여 줍니다. 마우스를 올리면 모든 재봉사와 재사용 대기시간이 보입니다.
+## Notes-zhCN: 月布提醒：只要你的某个裁缝可以制作月布，每个角色的屏幕上都会出现一个带有裁缝名字的发光图标。鼠标悬停可查看所有裁缝及其冷却时间。
+## Notes-zhTW: 月布提醒：只要你的某個裁縫可以製作月布，每個角色的畫面上都會出現一個帶有裁縫名字的發光圖示。滑鼠懸停可查看所有裁縫及其冷卻時間。
 ## Version: 1.0.0
 ## IconTexture: Interface\Icons\INV_Fabric_MoonRag_01
 ## AddonCompartmentFunc: MoonclothForever_OnCompartmentClick

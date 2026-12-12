@@ -1,1 +1,8 @@
 Core.lua export-subst
+tests export-ignore
+.github export-ignore
+.gitattributes export-ignore
+.gitignore export-ignore
+.pkgmeta export-ignore
+CLAUDE.md export-ignore
+CURSEFORGE.md export-ignore

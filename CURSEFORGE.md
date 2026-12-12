@@ -1,29 +1,21 @@
-<!-- The CurseForge page. The owner copies it by hand.
-Title: Mooncloth Forever - Glowing Cooldown Alert
-Summary (max 256): A glowing icon on every character as soon as Mooncloth is ready on one of your tailors. Tracks all tailors of your account and stays on screen until the Mooncloth is made. For WoW Forever.
-Categories: Professions, Tailoring
--->
+**Mooncloth cooldown tracker for all your tailors and alts.** When Mooncloth is ready on one of
+your tailors, a glowing icon lights up on **every character** you play, with the tailor's name
+under it. Built for **WoW Forever** (World of Warcraft: Forever, "Classic+").
 
-# Mooncloth Forever - Glowing Cooldown Alert
-
-**Never lose a day of Mooncloth again.**
-
-When Mooncloth is ready on one of your tailors, a glowing icon lights up on **every character**
-you play, with the tailor's name under it. It stays until the Mooncloth is made. Built for
-**WoW Forever**.
-
-A chat line scrolls away. A popup gets closed before the pull. The icon stays.
+A chat line scrolls away. A popup gets closed before the pull. The icon comes back after every
+fight and every login until that tailor has made the Mooncloth.
 
 ## How it works
 
-1. Log in once on each tailor that can make Mooncloth.
+1. Log in once on each tailor that can make Mooncloth and open its Tailoring window once.
 2. Play any character.
-3. When a tailor is ready, the icon appears with its name. Make the Mooncloth and it goes out.
+3. When a tailor's Mooncloth cooldown is over, the icon appears with the tailor's name.
+   Make the Mooncloth and it goes out.
 4. Hover the icon to see all your tailors and the time each one still has to wait.
 
 ## Features
 
-- **All your tailors, on all your characters** of the same game account and computer
+- **All your tailors, on all your alts** of the same game account and computer
 - **Glowing icon** with the tailor's name; "+1", "+2" when several are ready
 - **Hides in combat** and returns after the fight (can be switched off)
 - **Right-click** hides it until the next login or reload; a tailor that becomes ready later shows it again
@@ -40,11 +32,19 @@ A chat line scrolls away. A popup gets closed before the pull. The icon stays.
 - `/mcf lock` - lock or unlock the position
 - `/mcf combat` - hide in combat, on or off (default: on)
 - `/mcf sound` - sound when ready, on or off (default: off)
+- `/mcf hide` - hide the icon until the next login or reload
 - `/mcf show` - bring back a hidden icon
 - `/mcf reset` - default position and size
-- `/mcf forget [name]` - remove a character from the list
+- `/mcf forget Name` - remove a character from the list
+- `/mcf help` - show the commands
 
-If a tailor is not listed after you logged in on it, open its Tailoring window once.
+## Good to know
+
+- The list is shared by the characters of one game account on one computer.
+- A tailor you deleted, renamed or moved stays in the list until you remove it with `/mcf forget Name`.
+- It tracks Mooncloth only, no other profession cooldowns.
+- You see nothing after installing? That is right as long as no tailor is ready: `/mcf` shows what
+  it knows, `/mcf test` shows the icon.
 
 ## More addons for WoW Forever
 

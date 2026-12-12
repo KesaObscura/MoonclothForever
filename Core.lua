@@ -8,23 +8,31 @@ ns.VERSION_TEXT = ns.VERSION .. (ns.BUILD and " (" .. ns.BUILD .. ")" or "")
 local SPELL = 18560               -- Mooncloth, the recipe
 local ITEM = 14342                -- Mooncloth, the cloth
 local ICON = "Interface\\Icons\\INV_Fabric_MoonRag_01"
-local FALLBACK_CD = 4 * 86400     -- used only when the game names no cooldown
-local SHORT_CD = 5                -- cooldowns this short are not the recipe's own
+local DAY = 86400
+local FALLBACK_CD = 4 * DAY       -- used only when the game names no cooldown length
+local MIN_CD = 3600               -- a shorter cooldown under the recipe's number is not the recipe's own
+local SHORT = 5                   -- a wait this short is left to the clock
 local WRAP = 2 ^ 32 / 1000
-local GRACE = 10                  -- seconds after a craft or a login in which "no cooldown" is not believed
+local GRACE = 10                  -- seconds after login in which the spell book is not believed yet
+local CONFIRM = 3                 -- times in a row the open window must show no cooldown
 local SIZE = 44
 local PREFIX = "|cffe6cc80Mooncloth Forever|r: "
-local DEFAULTS = { scale = 1, locked = false, combat = true, sound = false, spell = SPELL }
+local DEFAULTS = { scale = 1, locked = false, combat = true, sound = false }
 
 local db, me, icon
 local inCombat, snoozed, testMode = false, false, false
-local dirty, scanDue, castAt, loginAt = false, false, nil, nil
+local dirty, scanDue, windowOpen = false, false, false
+local loginAt          -- GetTime() at login
+local sawWait = false  -- the game has named this character's running cooldown in this session
+local emptyScans = 0   -- times in a row the open window showed the recipe without a cooldown
+local craftedAt        -- GetTime() of the last craft
+local limit = FALLBACK_CD + DAY  -- no wait can be longer than this
 local wasReady, primed = {}, false
 
 local floor, ceil, format = math.floor, math.ceil, string.format
 
 local function IsSecret(v) return issecretvalue ~= nil and issecretvalue(v) or false end
-local function Num(v) return not IsSecret(v) and type(v) == "number" end
+local function Num(v) return not IsSecret(v) and type(v) == "number" and v == v end
 local function Say(text) print(PREFIX .. text) end
 local function Now()
   local t = GetServerTime and GetServerTime()
@@ -33,27 +41,35 @@ local function Now()
 end
 local function Fighting() return inCombat or (InCombatLockdown and InCombatLockdown()) or false end
 
+-- calls a game function that may be missing; a secret or failed answer counts as none
+local function Call(f, ...)
+  if not f then return end
+  local ok, a = pcall(f, ...)
+  if ok and not IsSecret(a) then return a end
+end
+
 -- saved settings: anything of the wrong kind goes back to its default
 local function InitDB()
   if type(MoonclothForeverDB) ~= "table" then MoonclothForeverDB = {} end
   db = MoonclothForeverDB
+  db.v = 1
   for k, v in pairs(DEFAULTS) do
     if type(db[k]) ~= type(v) then db[k] = v end
   end
-  if db.scale ~= db.scale or db.scale < 0.5 or db.scale > 2 then db.scale = 1 end
+  if not Num(db.scale) or db.scale < 0.5 or db.scale > 2 then db.scale = 1 end
   if type(db.chars) ~= "table" then db.chars = {} end
   for key, c in pairs(db.chars) do
     if type(key) ~= "string" or type(c) ~= "table" then
       db.chars[key] = nil
     else
-      if type(c.readyAt) ~= "number" then c.readyAt = 0 end
+      if not Num(c.readyAt) then c.readyAt = 0 end
       if type(c.name) ~= "string" then c.name = nil end
       if type(c.realm) ~= "string" then c.realm = nil end
     end
   end
   local p = db.pos
-  if type(p) ~= "table" or type(p.x) ~= "number" or type(p.y) ~= "number"
-      or type(p.p) ~= "string" or type(p.rp) ~= "string" then
+  if type(p) ~= "table" or not Num(p.x) or not Num(p.y)
+      or p.x < 0 or p.y < 0 or p.x > 20000 or p.y > 20000 then
     db.pos = nil
   end
 end
@@ -70,12 +86,12 @@ end
 
 -- the entry of this character; nil when it asked not to be tracked (`sure`: it just crafted)
 local function Track(sure)
-  if not me then return end
   local c = db.chars[me.key]
   if c and c.ignored and not sure then return end
   if not c then
     c = { readyAt = 0 }
     db.chars[me.key] = c
+    wasReady[me.key] = true -- a tailor seen for the first time is not announced
   end
   c.ignored = nil
   c.name, c.realm = me.name, me.realm
@@ -83,22 +99,13 @@ local function Track(sure)
 end
 
 -- seconds until the recipe is off cooldown: 0 = none, nil = the game gives no answer now
-local function SpellLeft(id)
+local function SpellLeft()
   if Fighting() then return end
-  local start, dur
-  if C_Spell and C_Spell.GetSpellCooldown then
-    local ok, info = pcall(C_Spell.GetSpellCooldown, id)
-    if not ok or IsSecret(info) or type(info) ~= "table" then return end
-    start, dur = info.startTime, info.duration
-  elseif GetSpellCooldown then
-    local ok
-    ok, start, dur = pcall(GetSpellCooldown, id)
-    if not ok then return end
-  else
-    return
-  end
+  local info = Call(C_Spell and C_Spell.GetSpellCooldown, SPELL)
+  if type(info) ~= "table" then return end
+  local start, dur = info.startTime, info.duration
   if not Num(start) or not Num(dur) then return end
-  if dur <= SHORT_CD then return 0 end
+  if dur < MIN_CD then return 0 end
   local now = GetTime()
   -- the game counts the start in a clock that starts over: at a computer restart and after 49 days
   if start > now + WRAP / 2 then start = start - WRAP
@@ -109,131 +116,118 @@ local function SpellLeft(id)
   return left
 end
 
-local function Call(f, ...)
-  if not f then return end
-  local ok, a, b = pcall(f, ...)
-  if ok and not IsSecret(a) then return a, b end
-end
-
--- a linked, guild or NPC profession window shows somebody else's recipes
+-- a linked or guild profession window shows somebody else's recipes
 local function Foreign()
   local T = C_TradeSkillUI
-  if T and (Call(T.IsTradeSkillLinked) or Call(T.IsTradeSkillGuild) or Call(T.IsNPCCrafting)) then return true end
-  return Call(IsTradeSkillLinked) and true or false
+  if not T then return false end
+  return (Call(T.IsTradeSkillLinked) or Call(T.IsTradeSkillGuild) or Call(T.IsTradeSkillGuildMember)
+    or Call(T.IsNPCCrafting)) and true or false
 end
 
-local function Knows(id)
-  if Call(C_SpellBook and C_SpellBook.IsSpellKnown, id) == true then return true end
-  if Call(IsPlayerSpell, id) == true then return true end
-  if Call(IsSpellKnown, id) == true then return true end
+-- true / false as the spell book says, nil when it does not answer
+local function InBook()
+  local known = Call(C_SpellBook and C_SpellBook.IsSpellKnown, SPELL)
+  if type(known) == "boolean" then return known end
+end
+
+local function Learned()
   if Foreign() then return false end
-  local info = Call(C_TradeSkillUI and C_TradeSkillUI.GetRecipeInfo, id)
+  local info = Call(C_TradeSkillUI and C_TradeSkillUI.GetRecipeInfo, SPELL)
   return type(info) == "table" and info.learned == true
 end
 
 local function BaseCooldown()
-  local ms = Call(GetSpellBaseCooldown, db.spell)
-  if Num(ms) and ms > 60000 then return ms / 1000 end
+  local ms = Call(GetSpellBaseCooldown, SPELL)
+  if Num(ms) and ms >= MIN_CD * 1000 then return ms / 1000 end
   return FALLBACK_CD
 end
 
--- writes what was read for this character. A missing cooldown ends a stored wait only when the
--- source has named a real cooldown before (`trusted`), and not right after a craft or a login
-local function Store(left, trusted)
-  local now = Now()
-  if left > 0 then
-    local c = Track()
-    if c then c.readyAt = now + floor(left + 0.5) end
-    return
-  end
-  local old = db.chars[me.key]
-  if old and old.ignored then return end
-  if old and old.readyAt > now then
-    if not trusted then return end
-    if castAt and now - castAt < GRACE then return end
-    if loginAt and GetTime() - loginAt < GRACE then dirty = true return end
-  end
+-- the game names a running cooldown for this character
+local function SetWait(left)
+  if left <= SHORT then return end
+  local c = Track()
+  if c then c.readyAt = Now() + floor(left + 0.5) end
+end
+
+-- the game names no cooldown for this character. A stored wait ends only when `sure`
+local function SetReady(sure)
+  local c = db.chars[me.key]
+  if c and c.ignored then return end
+  if c and c.readyAt > Now() and not sure then return end
   Track().readyAt = 0
+end
+
+local function Remove(key, text)
+  local c = db.chars[key]
+  if not c then return end
+  local name = c.name or key
+  db.chars[key] = nil
+  wasReady[key] = nil
+  Say(format(text, name))
 end
 
 -- reads the recipe's cooldown of the character that is logged in
 local function Refresh()
   if not db or not me then return end
-  if Fighting() then dirty = true return end
+  if Fighting() then return end -- stays due until the fight is over
   dirty = false
-  local left = SpellLeft(db.spell)
+  local left = SpellLeft()
   if not left then return end
-  if left > 0 then db.live = true end
   local c = db.chars[me.key]
-  if left > 0 or Knows(db.spell) or (c and not c.ignored) then Store(left, db.live) end
-end
-
-local function ItemOf(link)
-  if IsSecret(link) or type(link) ~= "string" then return end
-  return tonumber(link:match("item:(%d+)"))
-end
-
--- the open profession window: is Mooncloth in it, and how long is it on cooldown
-local function Scan()
-  scanDue = false
-  if not db or not me or Fighting() then return end
-  local T = C_TradeSkillUI
-  if Foreign() then return end
-  if T and T.GetRecipeInfo then
-    local id
-    local info = Call(T.GetRecipeInfo, db.spell)
-    if type(info) == "table" and info.learned == true then
-      id = db.spell
-    else
-      local ids = Call(T.GetAllRecipeIDs)
-      if type(ids) == "table" then
-        for _, rid in ipairs(ids) do
-          if ItemOf(Call(T.GetRecipeItemLink, rid)) == ITEM then
-            local ri = Call(T.GetRecipeInfo, rid)
-            if type(ri) == "table" and ri.learned == true then id = rid end
-            break
-          end
-        end
-      end
-    end
-    if id then
-      db.spell = id
-      local cd = Call(T.GetRecipeCooldown, id)
-      cd = Num(cd) and cd > SHORT_CD and cd or 0
-      if cd > 0 then db.liveWindow = true end
-      Store(cd, db.liveWindow)
+  local book = InBook()
+  if left > 0 then
+    sawWait = true
+    SetWait(left)
+  elseif book == true or Learned() then
+    SetReady(sawWait)
+  elseif c and not c.ignored then
+    -- the spell book knew the recipe on this character before and now says it is gone
+    if c.book and book == false and loginAt and GetTime() - loginAt >= GRACE and not Foreign() then
+      Remove(me.key, L.gone)
       return
     end
+    SetReady(sawWait)
   end
-  if GetNumTradeSkills and GetTradeSkillItemLink then
-    local n = Call(GetNumTradeSkills)
-    for i = 1, Num(n) and n or 0 do
-      if ItemOf(Call(GetTradeSkillItemLink, i)) == ITEM then
-        local link = Call(GetTradeSkillRecipeLink, i)
-        local id = not IsSecret(link) and type(link) == "string" and tonumber(link:match("enchant:(%d+)"))
-        if id then db.spell = id end
-        local cd = Call(GetTradeSkillCooldown, i)
-        cd = Num(cd) and cd > SHORT_CD and cd or 0
-        if cd > 0 then db.liveWindow = true end
-        Store(cd, db.liveWindow)
-        return
-      end
-    end
+  c = db.chars[me.key]
+  if c and book == true then c.book = true end
+end
+
+-- the character's own open profession window: is Mooncloth in it, and is it on cooldown
+local function Scan()
+  scanDue = false
+  if not db or not me or not windowOpen then return end
+  if Fighting() then scanDue = true return end
+  local T = C_TradeSkillUI
+  if not T or not T.GetRecipeCooldown or Foreign() or Call(T.IsTradeSkillReady) == false then return end
+  local info = Call(T.GetRecipeInfo, SPELL)
+  if type(info) ~= "table" or info.learned ~= true then emptyScans = 0 return end
+  local read, cd = pcall(T.GetRecipeCooldown, SPELL)
+  if not read or IsSecret(cd) then return end -- no answer is not "no cooldown"
+  if Num(cd) and cd > 0 then
+    emptyScans = 0
+    SetWait(cd)
+    return
   end
+  -- no cooldown shown: believed against a stored wait only when the window keeps saying so,
+  -- and not in the minute after a craft
+  if craftedAt and GetTime() - craftedAt < 60 then return end
+  emptyScans = emptyScans + 1
+  SetReady(emptyScans >= CONFIRM)
+  if emptyScans < CONFIRM then scanDue = true end
 end
 
 -- the character just made Mooncloth
 local function Crafted()
   if not db or not me then return end
   local c = Track(true)
-  castAt = Now()
-  c.readyAt = castAt + BaseCooldown()
+  c.readyAt = Now() + BaseCooldown()
+  sawWait, emptyScans, craftedAt = false, 0, GetTime()
   dirty, scanDue = true, true
 end
 
 local function ShowName(c, key)
   local name = c.name or key:match("^(.-)%-") or key
-  if me and c.realm and c.realm ~= "" and c.realm ~= me.realm then name = name .. "-" .. c.realm end
+  if c.realm and c.realm ~= "" and not (me and c.realm == me.realm) then name = name .. "-" .. c.realm end
   return name
 end
 
@@ -241,13 +235,15 @@ end
 local function Sorted()
   local list = {}
   for key, c in pairs(db.chars) do
-    if not c.ignored then list[#list + 1] = { key = key, c = c, name = ShowName(c, key) } end
+    if not c.ignored then
+      list[#list + 1] = { key = key, c = c, name = ShowName(c, key), short = c.name or ShowName(c, key) }
+    end
   end
   table.sort(list, function(a, b)
-    local am, bm = me and a.key == me.key, me and b.key == me.key
+    local am, bm = me and a.key == me.key or false, me and b.key == me.key or false
     if am ~= bm then return am end
     if a.c.readyAt ~= b.c.readyAt then return a.c.readyAt < b.c.readyAt end
-    return a.name < b.name
+    return a.key < b.key
   end)
   return list
 end
@@ -263,42 +259,54 @@ local function LeftText(sec)
 end
 ns.LeftText = LeftText
 
-local function Alert(name)
+-- tailors that became ready while playing: one chat line, one flash, one sound; ends a hiding
+local function Alert(names)
   snoozed = false
-  Say(format(L.nowReady, name))
+  Say(format(L.nowReady, table.concat(names, ", ")))
   if icon and icon.flashAnim then icon.flashAnim:Stop() icon.flashAnim:Play() end
   if db.sound and PlaySound then
-    pcall(PlaySound, SOUNDKIT and SOUNDKIT.READY_CHECK or 8960, "Master")
+    pcall(PlaySound, SOUNDKIT and SOUNDKIT.ALARM_CLOCK_WARNING_2 or 12867, "Master")
   end
 end
 
 -- shows or hides the icon and names the ready tailors under it
 local function Update()
   if not db or not icon then return end
-  local now = Now()
-  local first, count = nil, 0
+  local now, fight = Now(), Fighting()
+  local first, count, new = nil, 0, nil
   for _, e in ipairs(Sorted()) do
+    if e.c.readyAt - now > limit then e.c.readyAt = now + limit - DAY end
     local ready = e.c.readyAt <= now
     if ready then
       count = count + 1
-      first = first or e.name
-      if primed and not wasReady[e.key] then Alert(e.name) end
+      first = first or e.short
+      if not primed then
+        wasReady[e.key] = true
+      elseif not wasReady[e.key] and not fight then -- in a fight it waits for the end
+        wasReady[e.key] = true
+        new = new or {}
+        new[#new + 1] = e.name
+      end
+    else
+      wasReady[e.key] = false
     end
-    wasReady[e.key] = ready
   end
   for key in pairs(wasReady) do
     if not db.chars[key] or db.chars[key].ignored then wasReady[key] = nil end
   end
   primed = true
-  local show = testMode or (count > 0 and not snoozed and not (db.combat and Fighting()))
+  if new then Alert(new) end
+  local show = testMode or (count > 0 and not snoozed and not (db.combat and fight))
   if show then
-    local text = first or L.test
-    if count > 1 then text = format(L.more, first, count - 1) end
+    local text = first
+    if testMode or not first then text = L.test
+    elseif count > 1 then text = format(L.more, first, count - 1) end
     icon.label:SetText(text)
     icon:Show()
   else
     icon:Hide()
   end
+  return count
 end
 
 local function Rows(add)
@@ -318,8 +326,10 @@ local function FillTooltip(tt, hints)
   end)
   if n == 0 then tt:AddLine(L.tipNone, 1, 1, 1, true) end
   if hints then
-    if not db.locked then tt:AddLine(L.tipDrag, 0.6, 0.8, 1) end
-    tt:AddLine(L.tipHide, 0.6, 0.8, 1)
+    tt:AddLine(L.tipClick, 0.6, 0.8, 1, true)
+    if not db.locked then tt:AddLine(L.tipDrag, 0.6, 0.8, 1, true) end
+    tt:AddLine(L.tipHide, 0.6, 0.8, 1, true)
+    if n > 0 then tt:AddLine(L.tipForget, 0.6, 0.8, 1, true) end
   end
 end
 
@@ -334,12 +344,15 @@ local function PrintList()
   for _, line in ipairs(lines) do print(line) end
 end
 
+-- the saved place is the icon's centre on the screen, so a new size does not move it
 local function Place()
-  local p = db.pos
+  local s, p = db.scale, db.pos
+  icon:SetScale(s)
   icon:ClearAllPoints()
-  if p then icon:SetPoint(p.p, UIParent, p.rp, p.x, p.y)
-  else icon:SetPoint("CENTER", UIParent, "CENTER", 0, 180) end
-  icon:SetScale(db.scale)
+  if not (p and pcall(icon.SetPoint, icon, "CENTER", UIParent, "BOTTOMLEFT", p.x / s, p.y / s)) then
+    db.pos = nil
+    icon:SetPoint("CENTER", UIParent, "CENTER", -280 / s, 120 / s)
+  end
 end
 
 local function Snooze()
@@ -347,6 +360,16 @@ local function Snooze()
   snoozed = true
   Say(L.hidden)
   Update()
+end
+
+local function ShowTip(self)
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  FillTooltip(GameTooltip, true)
+  GameTooltip:Show()
+end
+
+local function TipIsMine()
+  return icon and Call(GameTooltip.IsOwned, GameTooltip, icon) == true
 end
 
 local function CreateIcon()
@@ -357,17 +380,17 @@ local function CreateIcon()
   f:SetMovable(true)
   f:EnableMouse(true)
   f:RegisterForDrag("LeftButton")
-  f:RegisterForClicks("RightButtonUp")
+  f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   local shadow = f:CreateTexture(nil, "BACKGROUND")
-  shadow:SetPoint("TOPLEFT", -2, 2)
-  shadow:SetPoint("BOTTOMRIGHT", 2, -2)
-  shadow:SetColorTexture(0, 0, 0, 0.8)
+  shadow:SetPoint("TOPLEFT", -3, 3)
+  shadow:SetPoint("BOTTOMRIGHT", 3, -3)
+  shadow:SetColorTexture(0, 0, 0, 0.45)
   local tex = f:CreateTexture(nil, "ARTWORK")
   tex:SetAllPoints()
   tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   local file = Call(C_Item and C_Item.GetItemIconByID, ITEM)
   tex:SetTexture((type(file) == "number" or type(file) == "string") and file or ICON)
-  -- golden light around the icon, pulsing
+  -- golden light around the icon, pulsing calmly while the icon is shown
   local glow = f:CreateTexture(nil, "OVERLAY")
   glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
   glow:SetBlendMode("ADD")
@@ -378,9 +401,8 @@ local function CreateIcon()
   ag:SetLooping("BOUNCE")
   local a = ag:CreateAnimation("Alpha")
   a:SetFromAlpha(1)
-  a:SetToAlpha(0.35)
-  a:SetDuration(0.8)
-  ag:Play()
+  a:SetToAlpha(0.6)
+  a:SetDuration(0.9)
   -- one white flash when a tailor becomes ready
   local flash = f:CreateTexture(nil, "OVERLAY", nil, 6)
   flash:SetAllPoints()
@@ -389,9 +411,9 @@ local function CreateIcon()
   flash:SetAlpha(0)
   local fg = flash:CreateAnimationGroup()
   local fa = fg:CreateAnimation("Alpha")
-  fa:SetFromAlpha(0.8)
+  fa:SetFromAlpha(0.7)
   fa:SetToAlpha(0)
-  fa:SetDuration(0.7)
+  fa:SetDuration(0.6)
   fg:SetScript("OnFinished", function() flash:SetAlpha(0) end)
   f.flashAnim = fg
   -- the game's outlined font object keeps every alphabet
@@ -399,29 +421,33 @@ local function CreateIcon()
   local outlined = _G.GameFontNormalOutline
   if outlined then f.label:SetFontObject(outlined) end
   f.label:SetPoint("TOP", f, "BOTTOM", 0, -4)
+  f.label:SetWidth(SIZE * 4)
+  f.label:SetWordWrap(false)
 
-  f:SetScript("OnDragStart", function(self)
-    if not db.locked then self.dragging = true self:StartMoving() end
-  end)
   local function Drop(self)
     if not self.dragging then return end
     self.dragging = nil
     self:StopMovingOrSizing()
-    local p, _, rp, x, y = self:GetPoint(1)
-    if type(p) == "string" and Num(x) and Num(y) then
-      db.pos = { p = p, rp = type(rp) == "string" and rp or p, x = x, y = y }
+    local x, y = self:GetCenter()
+    if Num(x) and Num(y) then
+      db.pos = { x = x * db.scale, y = y * db.scale }
+      Place()
     end
   end
+  f:SetScript("OnDragStart", function(self)
+    if not db.locked then self.dragging = true self:StartMoving() end
+  end)
   f:SetScript("OnDragStop", Drop)
-  f:SetScript("OnHide", Drop) -- hidden while being dragged: it is put down where it is
+  f:SetScript("OnShow", function() ag:Play() end)
+  f:SetScript("OnHide", function(self)
+    ag:Stop()
+    Drop(self) -- hidden while being dragged: it is put down where it is
+    if TipIsMine() then GameTooltip:Hide() end
+  end)
   f:SetScript("OnClick", function(_, button)
-    if button == "RightButton" then Snooze() end
+    if button == "RightButton" then Snooze() else PrintList() end
   end)
-  f:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    FillTooltip(GameTooltip, true)
-    GameTooltip:Show()
-  end)
+  f:SetScript("OnEnter", ShowTip)
   f:SetScript("OnLeave", function() GameTooltip:Hide() end)
   f:Hide()
   icon = f
@@ -429,37 +455,59 @@ local function CreateIcon()
   Place()
 end
 
-local function Flip(key, onText, offText)
-  db[key] = not db[key]
+-- `arg` "on" / "off" sets the switch, anything else flips it
+local function Flip(key, arg, onText, offText)
+  arg = arg:lower()
+  if arg == "on" or arg == "1" then db[key] = true
+  elseif arg == "off" or arg == "0" then db[key] = false
+  else db[key] = not db[key] end
   Say(db[key] and onText or offText)
   Update()
 end
 
-local function Forget(name)
-  if name == "" then
-    if not me then return end
-    local c = db.chars[me.key]
-    if not c or c.ignored then Say(format(L.forgetNone, me.name)) return end
-    c.ignored = true
-    Say(format(L.forgotMe, me.name))
-    Update()
-    return
-  end
-  local low = name:lower()
-  for _, e in ipairs(Sorted()) do
-    if e.name == name or e.key == name or e.name:lower() == low or e.key:lower() == low then
-      if me and e.key == me.key then return Forget("") end
-      db.chars[e.key] = nil
-      Say(format(L.forgot, e.name))
-      Update()
-      return
+local function Same(a, b)
+  if a == b or a:lower() == b:lower() then return true end
+  return Call(strcmputf8i, a, b) == 0
+end
+
+-- the one entry `text` names: by the name as listed, else by the bare character name
+local function Find(text)
+  local typed = text:gsub("%s", "")
+  local full, bare, nFull, nBare = nil, nil, 0, 0
+  for key, c in pairs(db.chars) do
+    local shown = ShowName(c, key)
+    if Same(shown, text) or Same(shown, typed) or Same(key, text) or Same(key, typed) then
+      full, nFull = key, nFull + 1
+    elseif c.name and Same(c.name, text) then
+      bare, nBare = key, nBare + 1
     end
   end
-  Say(format(L.forgetNone, name))
+  if nFull == 1 then return full end
+  if nFull == 0 and nBare == 1 then return bare end
+end
+
+local function Forget(text)
+  if text == "" then
+    print("  " .. L.helpForget)
+    PrintList()
+    return
+  end
+  local key = Find(text)
+  local c = key and db.chars[key]
+  if c and me and key == me.key and not c.ignored then
+    c.ignored = true
+    Say(format(L.forgotMe, me.name))
+  elseif c and not (me and key == me.key) then
+    Remove(key, L.forgot)
+  else
+    Say(format(L.forgetNone, (text:gsub("|", "||"))))
+    PrintList()
+  end
+  Update()
 end
 
 local HELP = { "helpHead", "helpList", "helpTest", "helpScale", "helpLock", "helpCombat",
-  "helpSound", "helpShow", "helpReset", "helpForget" }
+  "helpSound", "helpHide", "helpShow", "helpReset", "helpForget" }
 ns.HELP = HELP
 
 local function Slash(msg)
@@ -474,21 +522,26 @@ local function Slash(msg)
     Update()
   elseif cmd == "show" then
     snoozed = false
-    Say(L.shown)
-    Update()
+    if (Update() or 0) > 0 then Say(L.shown) else PrintList() end
+  elseif cmd == "hide" then
+    Snooze()
   elseif cmd == "scale" then
     local n = tonumber((rest:gsub(",", "."):gsub("%%", "")))
     if n and n == n and n <= 5 then n = n * 100 end
-    if not n or n ~= n or n < 50 or n > 200 then Say(L.scaleUse) return end
+    if not n or n ~= n or n < 50 or n > 200 then
+      Say(format(L.scaleSet, floor(db.scale * 100 + 0.5)))
+      print("  " .. L.scaleUse)
+      return
+    end
     db.scale = floor(n + 0.5) / 100
-    if icon then icon:SetScale(db.scale) end
+    if icon then Place() end
     Say(format(L.scaleSet, floor(n + 0.5)))
   elseif cmd == "lock" then
-    Flip("locked", L.lockOn, L.lockOff)
+    Flip("locked", rest, L.lockOn, L.lockOff)
   elseif cmd == "combat" then
-    Flip("combat", L.combatOn, L.combatOff)
+    Flip("combat", rest, L.combatOn, L.combatOff)
   elseif cmd == "sound" then
-    Flip("sound", L.soundOn, L.soundOff)
+    Flip("sound", rest, L.soundOn, L.soundOff)
   elseif cmd == "reset" then
     db.pos, db.scale = nil, 1
     if icon then Place() end
@@ -501,7 +554,6 @@ local function Slash(msg)
     end
   end
 end
-ns.Slash = Slash
 SLASH_MOONCLOTHFOREVER1 = "/mcf"
 SLASH_MOONCLOTHFOREVER2 = "/mooncloth"
 SlashCmdList["MOONCLOTHFOREVER"] = Slash
@@ -518,24 +570,28 @@ function MoonclothForever_OnCompartmentLeave() GameTooltip:Hide() end
 
 -- once a second: catch up on what could not be read earlier, then show or hide
 local function Tick()
-  if scanDue and not Fighting() then Scan() end
-  if dirty and not Fighting() then Refresh() end
+  if not me then
+    ReadMe()
+    if me then dirty = true end
+  end
+  if scanDue then Scan() end
+  if dirty then Refresh() end
   Update()
+  if icon and icon:IsShown() and TipIsMine() then ShowTip(icon) end
 end
-ns.Tick = Tick
 
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("ADDON_LOADED")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:RegisterEvent("PLAYER_REGEN_DISABLED")
 boot:RegisterEvent("PLAYER_REGEN_ENABLED")
-if not (boot.RegisterUnitEvent and pcall(boot.RegisterUnitEvent, boot, "UNIT_SPELLCAST_SUCCEEDED", "player")) then
-  pcall(boot.RegisterEvent, boot, "UNIT_SPELLCAST_SUCCEEDED")
-end
-for _, e in ipairs({ "SPELL_UPDATE_COOLDOWN", "SPELLS_CHANGED", "NEW_RECIPE_LEARNED",
-    "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE",
-    "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED" }) do
-  pcall(boot.RegisterEvent, boot, e) -- an event this client does not have is left out
+do -- an event this client does not have is left out
+  local ok, done = pcall(boot.RegisterUnitEvent, boot, "UNIT_SPELLCAST_SUCCEEDED", "player")
+  if not (ok and done) then pcall(boot.RegisterEvent, boot, "UNIT_SPELLCAST_SUCCEEDED") end
+  for _, e in ipairs({ "SPELL_UPDATE_COOLDOWN", "SPELLS_CHANGED", "NEW_RECIPE_LEARNED", "TRADE_SKILL_SHOW",
+      "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED" }) do
+    pcall(boot.RegisterEvent, boot, e)
+  end
 end
 boot:SetScript("OnEvent", function(_, event, a, _, c)
   if event == "ADDON_LOADED" then
@@ -545,12 +601,17 @@ boot:SetScript("OnEvent", function(_, event, a, _, c)
     ReadMe()
     inCombat = InCombatLockdown and InCombatLockdown() and true or false
     loginAt = GetTime()
+    limit = math.max(BaseCooldown(), FALLBACK_CD) + DAY
+    C_Timer.NewTicker(1, Tick)
+    C_Timer.After(GRACE + 2, function() dirty = true end) -- the game may answer only a moment after login
     CreateIcon()
     Refresh()
     Update()
-    dirty = true -- the game may answer only a moment after login
-    C_Timer.NewTicker(1, Tick)
-    C_Timer.After(10, function() dirty = true end)
+    dirty = true
+    if not db.seen then
+      db.seen = true
+      Say(L.welcome)
+    end
   elseif not db or not icon then
     return
   elseif event == "PLAYER_REGEN_DISABLED" then
@@ -561,12 +622,16 @@ boot:SetScript("OnEvent", function(_, event, a, _, c)
     dirty = true
     Update()
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
-    if not IsSecret(a) and a == "player" and Num(c) and (c == db.spell or c == SPELL) then
+    if not IsSecret(a) and a == "player" and Num(c) and c == SPELL then
       Crafted()
       Update()
     end
-  elseif event:find("^TRADE_SKILL") then
-    scanDue = true
+  elseif event == "TRADE_SKILL_CLOSE" then
+    windowOpen, emptyScans = false, 0
+  elseif event == "TRADE_SKILL_SHOW" then
+    windowOpen, scanDue, emptyScans = true, true, 0
+  elseif event == "TRADE_SKILL_LIST_UPDATE" or event == "TRADE_SKILL_DATA_SOURCE_CHANGED" then
+    windowOpen, scanDue = true, true
   else
     dirty = true
   end
