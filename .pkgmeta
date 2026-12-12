@@ -1,6 +1,8 @@
 package-as: MoonclothForever
 ignore:
   - tests
+  - docs
+  - tools
   - CLAUDE.md
   - CURSEFORGE.md
   - .gitattributes

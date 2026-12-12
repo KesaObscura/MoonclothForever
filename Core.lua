@@ -24,6 +24,8 @@ local inCombat, snoozed, testMode = false, false, false
 local dirty, scanDue, windowOpen = false, false, false
 local loginAt          -- GetTime() at login
 local sawWait = false  -- the game has named this character's running cooldown in this session
+local emptyAt          -- when the spell first named no cooldown against a stored wait
+local bookNo = 0       -- times in a row the spell book said the recipe is not known
 local emptyScans = 0   -- times in a row the open window showed the recipe without a cooldown
 local craftedAt        -- GetTime() of the last craft
 local limit = FALLBACK_CD + DAY  -- no wait can be longer than this
@@ -79,8 +81,9 @@ local function ReadMe()
   local name = UnitName and UnitName("player")
   if IsSecret(name) or type(name) ~= "string" or name == "" then return end
   local realm = GetRealmName and GetRealmName()
-  if IsSecret(realm) or type(realm) ~= "string" then realm = "" end
+  if IsSecret(realm) or type(realm) ~= "string" then return end
   realm = realm:gsub("[%s%-]", "")
+  if realm == "" then return end
   me = { key = name .. "-" .. realm, name = name, realm = realm }
 end
 
@@ -93,7 +96,7 @@ local function Track(sure)
     db.chars[me.key] = c
     wasReady[me.key] = true -- a tailor seen for the first time is not announced
   end
-  c.ignored = nil
+  c.ignored, c.gone = nil, nil
   c.name, c.realm = me.name, me.realm
   return c
 end
@@ -166,6 +169,15 @@ local function Remove(key, text)
   Say(format(text, name))
 end
 
+-- may an empty answer end a stored wait: only after a wait was seen in this session, and when
+-- the answer is still empty some seconds later
+local function Sure(c)
+  if not sawWait or not c or c.readyAt <= Now() then emptyAt = nil return false end
+  if not emptyAt then emptyAt = GetTime() return false end
+  if GetTime() - emptyAt < SHORT then return false end
+  return true
+end
+
 -- reads the recipe's cooldown of the character that is logged in
 local function Refresh()
   if not db or not me then return end
@@ -175,18 +187,28 @@ local function Refresh()
   if not left then return end
   local c = db.chars[me.key]
   local book = InBook()
+  if book ~= false then bookNo = 0 end
   if left > 0 then
-    sawWait = true
+    sawWait, emptyAt = true, nil
     SetWait(left)
   elseif book == true or Learned() then
-    SetReady(sawWait)
+    SetReady(Sure(c))
   elseif c and not c.ignored then
     -- the spell book knew the recipe on this character before and now says it is gone
+    if c.gone then return end
     if c.book and book == false and loginAt and GetTime() - loginAt >= GRACE and not Foreign() then
-      Remove(me.key, L.gone)
+      -- believed when the spell book says so several times; the entry is kept, hidden
+      bookNo = bookNo + 1
+      if bookNo >= CONFIRM then
+        c.gone = true
+        wasReady[me.key] = nil
+        Say(format(L.gone, c.name or me.key))
+      else
+        dirty = true
+      end
       return
     end
-    SetReady(sawWait)
+    SetReady(Sure(c))
   end
   c = db.chars[me.key]
   if c and book == true then c.book = true end
@@ -199,6 +221,13 @@ local function Scan()
   if Fighting() then scanDue = true return end
   local T = C_TradeSkillUI
   if not T or not T.GetRecipeCooldown or Foreign() or Call(T.IsTradeSkillReady) == false then return end
+  -- another profession's window says nothing about Mooncloth
+  local open, own = Call(T.GetBaseProfessionInfo), Call(T.GetProfessionInfoByRecipeID, SPELL)
+  if type(open) == "table" and type(own) == "table" and Num(open.professionID) and Num(own.professionID)
+    and open.professionID ~= own.professionID and open.professionID ~= own.parentProfessionID then
+    emptyScans = 0
+    return
+  end
   local info = Call(T.GetRecipeInfo, SPELL)
   if type(info) ~= "table" or info.learned ~= true then emptyScans = 0 return end
   local read, cd = pcall(T.GetRecipeCooldown, SPELL)
@@ -206,14 +235,18 @@ local function Scan()
   if Num(cd) and cd > 0 then
     emptyScans = 0
     SetWait(cd)
+    local c = db.chars[me.key]
+    if c then c.win = true end
     return
   end
   -- no cooldown shown: believed against a stored wait only when the window keeps saying so,
   -- and not in the minute after a craft
   if craftedAt and GetTime() - craftedAt < 60 then return end
   emptyScans = emptyScans + 1
-  SetReady(emptyScans >= CONFIRM)
-  if emptyScans < CONFIRM then scanDue = true end
+  local c = db.chars[me.key]
+  local proven = c and c.win == true
+  SetReady(proven and emptyScans >= CONFIRM)
+  if proven and emptyScans < CONFIRM then scanDue = true end
 end
 
 -- the character just made Mooncloth
@@ -235,7 +268,7 @@ end
 local function Sorted()
   local list = {}
   for key, c in pairs(db.chars) do
-    if not c.ignored then
+    if not c.ignored and not c.gone then
       list[#list + 1] = { key = key, c = c, name = ShowName(c, key), short = c.name or ShowName(c, key) }
     end
   end
@@ -292,7 +325,7 @@ local function Update()
     end
   end
   for key in pairs(wasReady) do
-    if not db.chars[key] or db.chars[key].ignored then wasReady[key] = nil end
+    if not db.chars[key] or db.chars[key].ignored or db.chars[key].gone then wasReady[key] = nil end
   end
   primed = true
   if new then Alert(new) end
@@ -356,7 +389,7 @@ local function Place()
 end
 
 local function Snooze()
-  if testMode then return end
+  if testMode then Say(L.testOn) return end
   snoozed = true
   Say(L.hidden)
   Update()
@@ -455,12 +488,13 @@ local function CreateIcon()
   Place()
 end
 
--- `arg` "on" / "off" sets the switch, anything else flips it
-local function Flip(key, arg, onText, offText)
+-- `arg` "on" / "off" sets the switch, none flips it
+local function Flip(key, arg, onText, offText, help)
   arg = arg:lower()
   if arg == "on" or arg == "1" then db[key] = true
   elseif arg == "off" or arg == "0" then db[key] = false
-  else db[key] = not db[key] end
+  elseif arg == "" then db[key] = not db[key]
+  else Say(help) return end
   Say(db[key] and onText or offText)
   Update()
 end
@@ -524,7 +558,7 @@ local function Slash(msg)
     snoozed = false
     if (Update() or 0) > 0 then Say(L.shown) else PrintList() end
   elseif cmd == "hide" then
-    Snooze()
+    if not testMode and not snoozed and (Update() or 0) == 0 then PrintList() else Snooze() end
   elseif cmd == "scale" then
     local n = tonumber((rest:gsub(",", "."):gsub("%%", "")))
     if n and n == n and n <= 5 then n = n * 100 end
@@ -537,11 +571,11 @@ local function Slash(msg)
     if icon then Place() end
     Say(format(L.scaleSet, floor(n + 0.5)))
   elseif cmd == "lock" then
-    Flip("locked", rest, L.lockOn, L.lockOff)
+    Flip("locked", rest, L.lockOn, L.lockOff, L.helpLock)
   elseif cmd == "combat" then
-    Flip("combat", rest, L.combatOn, L.combatOff)
+    Flip("combat", rest, L.combatOn, L.combatOff, L.helpCombat)
   elseif cmd == "sound" then
-    Flip("sound", rest, L.soundOn, L.soundOff)
+    Flip("sound", rest, L.soundOn, L.soundOff, L.helpSound)
   elseif cmd == "reset" then
     db.pos, db.scale = nil, 1
     if icon then Place() end
@@ -575,9 +609,14 @@ local function Tick()
     if me then dirty = true end
   end
   if scanDue then Scan() end
+  if emptyAt and GetTime() - emptyAt >= SHORT then dirty = true end
   if dirty then Refresh() end
   Update()
-  if icon and icon:IsShown() and TipIsMine() then ShowTip(icon) end
+  if icon and icon:IsShown() and TipIsMine() then
+    GameTooltip:ClearLines()
+    FillTooltip(GameTooltip, true)
+    GameTooltip:Show()
+  end
 end
 
 local boot = CreateFrame("Frame")
@@ -612,7 +651,7 @@ boot:SetScript("OnEvent", function(_, event, a, _, c)
       db.seen = true
       Say(L.welcome)
     end
-  elseif not db or not icon then
+  elseif not db then
     return
   elseif event == "PLAYER_REGEN_DISABLED" then
     inCombat = true
@@ -631,7 +670,7 @@ boot:SetScript("OnEvent", function(_, event, a, _, c)
   elseif event == "TRADE_SKILL_SHOW" then
     windowOpen, scanDue, emptyScans = true, true, 0
   elseif event == "TRADE_SKILL_LIST_UPDATE" or event == "TRADE_SKILL_DATA_SOURCE_CHANGED" then
-    windowOpen, scanDue = true, true
+    if windowOpen then scanDue = true end
   else
     dirty = true
   end

@@ -91,6 +91,8 @@ local function install()
     IsTradeSkillLinked = function() return w and w.linked or false end,
     IsTradeSkillGuild = function() return w and w.guild or false end,
     IsNPCCrafting = function() return false end,
+    GetBaseProfessionInfo = function() if w then return { professionID = w.profession or 197 } end end,
+    GetProfessionInfoByRecipeID = function(id) if id == 18560 then return { professionID = 2540, parentProfessionID = 197 } end end,
   }
   if not M.oldClient then C_TradeSkillUI.IsTradeSkillGuildMember = function() return false end end
 end
@@ -100,6 +102,7 @@ local POINTS = { TOPLEFT = 1, TOP = 1, TOPRIGHT = 1, LEFT = 1, CENTER = 1, RIGHT
 local function nop() end
 local function setPoint(self, point, rel, relPoint, x, y)
   if not POINTS[point] then error("SetPoint: bad point " .. tostring(point), 2) end
+  if M.badPoint and relPoint == "BOTTOMLEFT" then error("SetPoint: refused", 2) end
   if type(relPoint) == "string" and not POINTS[relPoint] then error("SetPoint: bad point " .. relPoint, 2) end
   for _, v in ipairs({ type(rel) == "number" and rel or 0, type(relPoint) == "number" and relPoint or 0, x or 0, y or 0 }) do
     if type(v) ~= "number" or v ~= v then error("SetPoint: bad offset", 2) end
@@ -171,6 +174,7 @@ GameTooltip = {
   AddLine = function(_, t, _, _, _, wrap) M.tooltip[#M.tooltip + 1] = t if not wrap and #t > 40 then M.unwrapped = t end end,
   AddDoubleLine = function(_, a, b) M.tooltip[#M.tooltip + 1] = a .. " | " .. b end,
   Show = nop,
+  ClearLines = function() M.tooltip = {} end,
   Hide = function() M.tipOwner = nil end,
   IsOwned = function(_, f) return M.tipOwner == f end,
 }

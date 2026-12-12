@@ -2,8 +2,9 @@
 
 First release.
 
-- A glowing icon on every character as soon as Mooncloth is ready on one of your tailors, with
-  the tailor's name. It comes back after every fight and every login until the Mooncloth is made.
+- Mooncloth cooldown tracker for WoW Forever: an icon on every character of your account when
+  Mooncloth is ready on one of your tailors, with the tailor's name. It comes back at every login
+  until the Mooncloth is made.
 - Hover the icon: all tailors and the time each one still has to wait. Click: the list in chat.
 - Hides in combat (`/mcf combat`); right-click or `/mcf hide` hides it until the next login or
   reload, `/mcf show` brings it back.

@@ -5,7 +5,7 @@ Mooncloth is ready on one of the account's tailors. Plain Lua 5.1, no libraries.
 the Forever series (Full Mana Forever, Full Health Forever, Last Breath Forever; same owner, same rules).
 Files load in TOC order: Locale.lua (9 languages) -> Core.lua (cooldown, icon, commands).
 Saved: `MoonclothForeverDB` (account-wide): `v`, `chars["Name-Realm"]` = {readyAt, name, realm,
-ignored, book}, `pos` = {x, y}, `scale`, `locked`, `combat`, `sound`, `seen`.
+ignored, book, gone, win}, `pos` = {x, y}, `scale`, `locked`, `combat`, `sound`, `seen`.
 
 **Meant to stay small** (owner, 12 Dec): made once, then only the version changes for a new game
 version. No settings window, no new features without the owner.
@@ -39,7 +39,7 @@ version. No settings window, no new features without the owner.
   into the CurseForge description), the `## Notes` lines of the toc, the version in
   `MoonclothForever.toc` and `ns.VERSION` in `Core.lua` (a test checks both).
 - New game version: `## Interface:` in the toc and the same number in `tests/run.lua`, the client
-  version in line 3 of this file, the addon version (toc, `Core.lua`), a changelog line, tests,
+  version in this file (twice), in `README.md` and in `CURSEFORGE.md`, the addon version (toc, `Core.lua`), a changelog line, tests,
   zip. Before that, read the private notes: the game calls the addon relies on are listed there.
 - Work on the session branch; `main` changes only through a PR the owner merges with **Squash
   and merge**; no PR unless the owner asks; after the merge reset the session branch to `main`.
