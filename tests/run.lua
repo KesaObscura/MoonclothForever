@@ -1151,6 +1151,10 @@ test("another profession's window, or news without a window, ends no wait", func
   M.pass(10)
   eq(icon().shown, false, "another profession believed")
   M.close()
+  M.open({ learned = true, profession = 0, name = "Cooking" })   -- this game: no number, only the name
+  M.pass(10)
+  eq(icon().shown, false, "another profession believed by its name")
+  M.close()
   M.learnedAnywhere = true
   M.fire("TRADE_SKILL_LIST_UPDATE")
   M.fire("TRADE_SKILL_DATA_SOURCE_CHANGED")
@@ -1233,7 +1237,7 @@ test("the answers of the game itself: a tailor on cooldown is found at login and
   ok(M.said("Kesa: ") and M.said("2d 13h"), table.concat(M.chat, " / "))
   MoonclothForeverDB.chars = {}
   M.noSpell = true
-  M.open({ learned = true, cd = 219686.265625, ready = false, profession = 0 })
+  M.open({ learned = true, cd = 219686.265625, ready = false, profession = 0, name = "Tailoring" })
   M.pass(3)
   c = MoonclothForeverDB.chars["Kesa-"]
   ok(c, "tailor not found in the window")

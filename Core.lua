@@ -212,6 +212,20 @@ local function Refresh()
   if c and book == true then c.book = true end
 end
 
+-- another profession's window says nothing about Mooncloth. This game names the professions by
+-- name only (their numbers are 0), so a name is compared when there is no number
+local function Text(v) return not IsSecret(v) and type(v) == "string" and v ~= "" and v or nil end
+local function OtherProfession(T)
+  local open, own = Call(T.GetBaseProfessionInfo), Call(T.GetProfessionInfoByRecipeID, SPELL)
+  if type(open) ~= "table" or type(own) ~= "table" then return false end
+  local id = Num(open.professionID) and open.professionID > 0 and open.professionID
+  if id and Num(own.professionID) then return id ~= own.professionID and id ~= own.parentProfessionID end
+  local name = Text(open.professionName)
+  local a, b = Text(own.professionName), Text(own.parentProfessionName)
+  if name and (a or b) then return name ~= a and name ~= b end
+  return false
+end
+
 -- the character's own open profession window: is Mooncloth in it, and is it on cooldown
 local function Scan()
   scanDue = false
@@ -219,13 +233,7 @@ local function Scan()
   if Fighting() then scanDue = true return end
   local T = C_TradeSkillUI
   if not T or not T.GetRecipeCooldown or Foreign() then return end
-  -- another profession's window says nothing about Mooncloth
-  local open, own = Call(T.GetBaseProfessionInfo), Call(T.GetProfessionInfoByRecipeID, SPELL)
-  if type(open) == "table" and type(own) == "table" and Num(open.professionID) and Num(own.professionID)
-    and open.professionID > 0 and open.professionID ~= own.professionID and open.professionID ~= own.parentProfessionID then
-    emptyScans = 0
-    return
-  end
+  if OtherProfession(T) then emptyScans = 0 return end
   local info = Call(T.GetRecipeInfo, SPELL)
   if type(info) ~= "table" or info.learned ~= true then emptyScans = 0 return end
   local read, cd = pcall(T.GetRecipeCooldown, SPELL)

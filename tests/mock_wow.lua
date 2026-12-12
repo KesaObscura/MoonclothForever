@@ -92,8 +92,8 @@ local function install()
     IsTradeSkillLinked = function() return w and w.linked or false end,
     IsTradeSkillGuild = function() return w and w.guild or false end,
     IsNPCCrafting = function() return false end,
-    GetBaseProfessionInfo = function() if w then return { professionID = w.profession or 197 } end end,
-    GetProfessionInfoByRecipeID = function(id) if id == 18560 then return { professionID = 2540, parentProfessionID = 197 } end end,
+    GetBaseProfessionInfo = function() if w then return { professionID = w.profession or 197, professionName = w.name or "Tailoring" } end end,
+    GetProfessionInfoByRecipeID = function(id) if id == 18560 then return { professionID = 2948, parentProfessionID = 197, professionName = "Classic Tailoring", parentProfessionName = "Tailoring" } end end,
   }
   if not M.oldClient then C_TradeSkillUI.IsTradeSkillGuildMember = function() return false end end
 end
