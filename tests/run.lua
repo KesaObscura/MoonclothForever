@@ -864,32 +864,22 @@ test("the open tooltip follows the time and goes away with the icon", function()
   eq(M.tipOwner, nil, "tooltip left behind")
 end)
 
-test("the golden light is bright at the icon's edge and fades outward", function()
+test("the golden light is gold, brightest at the icon's edge and fainter outward", function()
   tailor(nil)
   M.login(root)
   local g = icon().glows
-  eq(#g, 4, "four strips")
-  -- above, below, left, right: which end touches the icon
-  local inner = { "lo", "hi", "hi", "lo" }
-  for i, t in ipairs(g) do
-    ok(t.gradient, "strip " .. i .. " not faded")
-    local lo, hi = t.gradient[2], t.gradient[3]
-    local edge, far = inner[i] == "lo" and lo or hi, inner[i] == "lo" and hi or lo
-    ok(edge.a > 0.5 and far.a == 0, "strip " .. i .. " fades the wrong way")
-    ok(edge.r == 1 and edge.g > 0.7 and edge.b < 0.5, "strip " .. i .. " not gold")
-    ok(t.point and t.point[2] == icon(), "strip " .. i .. " not tied to the icon")
-  end
-end)
-
-test("without fading the light is plain gold, and the icon still comes up", function()
-  M.noGradient = true
-  tailor(nil)
-  M.login(root)
-  M.noGradient = nil
-  local g = icon().glows
-  eq(#g, 4, "four strips")
-  for i, t in ipairs(g) do
-    ok(not t.gradient and t.color and t.color[1] == 1 and t.color[4] > 0.3, "strip " .. i .. " not plain gold")
+  eq(#g, 16, "four rings of four strips")
+  local last = 2
+  for k = 1, 4 do
+    local a = g[k * 4].color[4]
+    for j = k * 4 - 3, k * 4 do
+      local c = g[j].color
+      ok(c[1] == 1 and c[2] > 0.6 and c[3] < 0.3, "strip " .. j .. " not gold")
+      eq(c[4], a, "ring " .. k .. " uneven")
+      ok(g[j].point and g[j].point[2] == icon(), "strip " .. j .. " not tied to the icon")
+    end
+    ok(a < last and a > 0, "ring " .. k .. " not fainter than the one inside")
+    last = a
   end
 end)
 

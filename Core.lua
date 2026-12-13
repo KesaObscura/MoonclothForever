@@ -425,33 +425,30 @@ local function CreateIcon()
   tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   local file = Call(C_Item and C_Item.GetItemIconByID, ITEM)
   tex:SetTexture((type(file) == "number" or type(file) == "string") and file or ICON)
-  -- golden light around the icon, pulsing calmly while the icon is shown: four strips just
-  -- outside the icon, gold at the edge and fading outward (plain gold where fading is missing)
-  local GOLD, W = { 1, 0.82, 0.25 }, 8
+  -- golden light around the icon, pulsing calmly while the icon is shown: four thin rings just
+  -- outside the icon, each fainter than the one inside it
+  local GOLD, STEP, FADE = { 1, 0.72, 0.08 }, 2, { 0.95, 0.6, 0.32, 0.14 }
   local glows, pulses = {}, {}
-  local function Strip(p1, r1, x1, y1, p2, r2, x2, y2, dir, inner)
+  local function Strip(p1, r1, x1, y1, p2, r2, x2, y2, alpha)
     local t = f:CreateTexture(nil, "BORDER")
     t:SetPoint(p1, f, r1, x1, y1)
     t:SetPoint(p2, f, r2, x2, y2)
-    t:SetColorTexture(1, 1, 1, 1)
-    local mk = _G.CreateColor
-    local edge = mk and mk(GOLD[1], GOLD[2], GOLD[3], 0.9)
-    local far = mk and mk(GOLD[1], GOLD[2], GOLD[3], 0)
-    local faded = edge and far and t.SetGradient and pcall(t.SetGradient, t, dir,
-      inner == "min" and edge or far, inner == "min" and far or edge)
-    if not faded then t:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.55) end
+    t:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], alpha)
     local g = t:CreateAnimationGroup()
     g:SetLooping("BOUNCE")
-    local a = g:CreateAnimation("Alpha")
-    a:SetFromAlpha(1)
-    a:SetToAlpha(0.45)
-    a:SetDuration(0.9)
+    local an = g:CreateAnimation("Alpha")
+    an:SetFromAlpha(1)
+    an:SetToAlpha(0.5)
+    an:SetDuration(0.9)
     glows[#glows + 1], pulses[#pulses + 1] = t, g
   end
-  Strip("BOTTOMLEFT", "TOPLEFT", -W, 0, "TOPRIGHT", "TOPRIGHT", W, W, "VERTICAL", "min")          -- above
-  Strip("TOPLEFT", "BOTTOMLEFT", -W, 0, "BOTTOMRIGHT", "BOTTOMRIGHT", W, -W, "VERTICAL", "max")   -- below
-  Strip("TOPRIGHT", "TOPLEFT", 0, 0, "BOTTOMLEFT", "BOTTOMLEFT", -W, 0, "HORIZONTAL", "max")      -- left
-  Strip("TOPLEFT", "TOPRIGHT", 0, 0, "BOTTOMRIGHT", "BOTTOMRIGHT", W, 0, "HORIZONTAL", "min")     -- right
+  for k, alpha in ipairs(FADE) do
+    local i, o = (k - 1) * STEP, k * STEP -- inner and outer edge of this ring
+    Strip("BOTTOMLEFT", "TOPLEFT", -o, i, "TOPRIGHT", "TOPRIGHT", o, o, alpha)               -- above
+    Strip("TOPLEFT", "BOTTOMLEFT", -o, -i, "BOTTOMRIGHT", "BOTTOMRIGHT", o, -o, alpha)       -- below
+    Strip("TOPRIGHT", "TOPLEFT", -i, i, "BOTTOMLEFT", "BOTTOMLEFT", -o, -i, alpha)           -- left
+    Strip("TOPLEFT", "TOPRIGHT", i, i, "BOTTOMRIGHT", "BOTTOMRIGHT", o, -i, alpha)           -- right
+  end
   f.glows = glows
   -- one white flash when a tailor becomes ready
   local flash = f:CreateTexture(nil, "OVERLAY", nil, 6)

@@ -63,7 +63,6 @@ local function utf8cmp(a, b) a, b = fold(a), fold(b) return a == b and 0 or (a <
 -- The game calls change with the scenario, so they are put in place before every step.
 local function install()
   strcmputf8i = not M.oldClient and utf8cmp or nil
-  CreateColor = not M.oldClient and function(r, g, b, a) return { r = r, g = g, b = b, a = a } end or nil
   GetSpellBaseCooldown = M.baseCd and function() return M.baseCd end or nil
   C_Spell = not M.noSpell and { GetSpellCooldown = function(id)
     M.asked = id
@@ -136,12 +135,7 @@ local METHODS = {
     StopMovingOrSizing = function(self) self.moving = false end,
   },
   Texture = { SetColorTexture = function(self, r, g, b, a) self.color = { r, g, b, a } end,
-    SetGradient = function(self, dir, lo, hi)
-      if M.noGradient then error("no gradient") end
-      if dir ~= "VERTICAL" and dir ~= "HORIZONTAL" then error("SetGradient: bad orientation") end
-      if type(lo) ~= "table" or type(hi) ~= "table" then error("SetGradient: colors expected") end
-      self.gradient = { dir, lo, hi }
-    end, SetTexCoord = nop, SetBlendMode = nop, SetVertexColor = nop, SetAlpha = nop,
+SetTexCoord = nop, SetBlendMode = nop, SetVertexColor = nop, SetAlpha = nop,
     SetTexture = function(self, t) self.texture = t end },
   FontString = { SetFontObject = nop, SetWidth = nop, SetWordWrap = nop,
     SetText = function(self, t) self.text = t end, GetText = function(self) return self.text end },
