@@ -425,13 +425,14 @@ local function CreateIcon()
   tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   local file = Call(C_Item and C_Item.GetItemIconByID, ITEM)
   tex:SetTexture((type(file) == "number" or type(file) == "string") and file or ICON)
-  -- golden light around the icon, pulsing calmly while the icon is shown
-  local glow = f:CreateTexture(nil, "OVERLAY")
+  -- golden light around the icon, pulsing calmly while the icon is shown. It lies behind the
+  -- icon and its ring just outside it: on the bright Mooncloth picture a light on top is not seen
+  local glow = f:CreateTexture(nil, "BORDER")
   glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
   glow:SetBlendMode("ADD")
   glow:SetVertexColor(1, 0.82, 0.25)
   glow:SetPoint("CENTER")
-  glow:SetSize(SIZE * 1.8, SIZE * 1.8)
+  glow:SetSize(SIZE * 2.2, SIZE * 2.2)
   local ag = glow:CreateAnimationGroup()
   ag:SetLooping("BOUNCE")
   local a = ag:CreateAnimation("Alpha")
