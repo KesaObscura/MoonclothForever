@@ -37,7 +37,7 @@ Mooncloth Forever is a small Tailoring addon for WoW Forever. It watches the Moo
 - `/mcf hide` - hide the icon until the next login or reload (same as right-click)
 - `/mcf show` - bring back a hidden icon
 - `/mcf reset` - default position and size
-- `/mcf forget Name` - remove a character from the list
+- `/mcf forget Name Surname` - remove a character from the list
 - `/mcf help` - show the commands
 
 ## FAQ: Mooncloth cooldown in WoW Forever

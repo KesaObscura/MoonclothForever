@@ -49,7 +49,7 @@ type `/mcf`: each tailor is listed with "Ready" or the time left.
 | `/mcf hide` | Hide the icon until the next login or reload (same as right-click) |
 | `/mcf show` | Bring back a hidden icon |
 | `/mcf reset` | Default position and size |
-| `/mcf forget Name` | Remove a character from the list. Your current character stays away until it makes Mooncloth again |
+| `/mcf forget Name Surname` | Remove a character from the list. Your current character stays away until it makes Mooncloth again |
 | `/mcf help` | Show the commands |
 
 `lock`, `combat` and `sound` also take `on` or `off`, for example `/mcf sound on`.
@@ -69,7 +69,7 @@ type `/mcf`: each tailor is listed with "Ready" or the time left.
   what it knows, `/mcf test` shows the icon.
 - **Two game accounts or two computers?** Each keeps its own list. With two game windows of the
   same account open, the list follows the one you close last.
-- **A tailor I deleted, renamed or moved is still listed.** `/mcf forget Name` removes it.
+- **A tailor I deleted, renamed or moved is still listed.** `/mcf forget Name Surname` removes it.
 - **A tailor shows a wrong time.** Log in on it: the time is read again at every login.
 
 ## More addons for WoW Forever

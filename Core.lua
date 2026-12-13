@@ -286,12 +286,6 @@ local function Sorted()
       list[#list + 1] = { key = key, c = c, name = ShowName(c, key), short = c.name or ShowName(c, key) }
     end
   end
-  local firsts = {}
-  for _, e in ipairs(list) do
-    e.first = e.short:match("^(%S+) ") or e.short
-    firsts[e.first] = (firsts[e.first] or 0) + 1
-  end
-  for _, e in ipairs(list) do if firsts[e.first] == 1 then e.short = e.first end end
   table.sort(list, function(a, b)
     local am, bm = me and a.key == me.key or false, me and b.key == me.key or false
     if am ~= bm then return am end

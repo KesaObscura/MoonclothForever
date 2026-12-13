@@ -1008,7 +1008,7 @@ test("forget needs a name; this character stays away until it makes Mooncloth ag
   M.chat = {}
   M.slash("forget")
   ok(entry() and not entry().ignored, "forgotten without a name")
-  ok(M.said("/mcf forget <name>") and M.said("Tailor: "), "usage and list")
+  ok(M.said("/mcf forget <name surname>") and M.said("Tailor: "), "usage and list")
   M.slash("forget tailor")
   eq(icon().shown, false)
   ok(M.said("Tailor is no longer tracked"))
@@ -1286,14 +1286,14 @@ test("the addon list shows the addon's own icon, which ships with it", function(
 end)
 
 -- Forever characters have a surname ---------------------------------------------------------------
-test("a character is kept by first name and surname, the icon says the first name", function()
+test("a character is kept and shown by first name and surname", function()
   tailor(0)
   M.surname = "Obscura"
   M.login(root)
   M.pass(15)
   ok(MoonclothForeverDB.chars["Tailor Obscura-Realm"], "not kept with the surname")
   eq(MoonclothForeverDB.chars["Tailor-Realm"], nil, "kept by the first name too")
-  eq(icon().label.text, "Tailor")
+  eq(icon().label.text, "Tailor Obscura")
   ok(tip():find("Tailor Obscura", 1, true), "tooltip without the surname")
 end)
 
