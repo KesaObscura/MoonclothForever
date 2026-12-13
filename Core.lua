@@ -77,13 +77,25 @@ local function InitDB()
 end
 
 -- "Name-Realm" of the character that is logged in
+-- Forever characters have a surname: the game gives it second, where other clients give the
+-- realm. The key is "Name Surname-Realm"; before 1.0.0 builds keyed by the first name alone
 local function ReadMe()
-  local name = UnitName and UnitName("player")
-  if IsSecret(name) or type(name) ~= "string" or name == "" then return end
+  if not UnitName then return end
+  local ok, name, surname = pcall(UnitName, "player")
+  if not ok or IsSecret(name) or type(name) ~= "string" or name == "" then return end
+  if UNKNOWNOBJECT and name == UNKNOWNOBJECT then return end -- not known yet: asked again later
   local realm = GetRealmName and GetRealmName()
   if IsSecret(realm) or type(realm) ~= "string" then return end -- asked again later
   realm = realm:gsub("[%s%-]", "") -- may stay empty: this game names no realm
-  me = { key = name .. "-" .. realm, name = name, realm = realm }
+  local full = name
+  if type(surname) == "string" and not IsSecret(surname) and surname ~= "" then full = name .. " " .. surname end
+  me = { key = full .. "-" .. realm, name = full, realm = realm }
+  local before = name .. "-" .. realm
+  if db and full ~= name and db.chars[before] and not db.chars[me.key] then
+    db.chars[me.key], db.chars[before] = db.chars[before], nil
+    db.chars[me.key].name = full
+    wasReady[me.key], wasReady[before] = wasReady[before], nil
+  end
 end
 
 -- the entry of this character; nil when it asked not to be tracked (`sure`: it just crafted)
@@ -274,6 +286,12 @@ local function Sorted()
       list[#list + 1] = { key = key, c = c, name = ShowName(c, key), short = c.name or ShowName(c, key) }
     end
   end
+  local firsts = {}
+  for _, e in ipairs(list) do
+    e.first = e.short:match("^(%S+) ") or e.short
+    firsts[e.first] = (firsts[e.first] or 0) + 1
+  end
+  for _, e in ipairs(list) do if firsts[e.first] == 1 then e.short = e.first end end
   table.sort(list, function(a, b)
     local am, bm = me and a.key == me.key or false, me and b.key == me.key or false
     if am ~= bm then return am end
@@ -526,7 +544,7 @@ local function Find(text)
     local shown = ShowName(c, key)
     if Same(shown, text) or Same(shown, typed) or Same(key, text) or Same(key, typed) then
       full, nFull = key, nFull + 1
-    elseif c.name and Same(c.name, text) then
+    elseif c.name and (Same(c.name, text) or Same(c.name:match("^(%S+) ") or "", text)) then
       bare, nBare = key, nBare + 1
     end
   end

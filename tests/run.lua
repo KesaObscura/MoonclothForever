@@ -1285,5 +1285,61 @@ test("the addon list shows the addon's own icon, which ships with it", function(
   eq(head:byte(15) + 256 * head:byte(16), 64, "height")
 end)
 
+-- Forever characters have a surname ---------------------------------------------------------------
+test("a character is kept by first name and surname, the icon says the first name", function()
+  tailor(0)
+  M.surname = "Obscura"
+  M.login(root)
+  M.pass(15)
+  ok(MoonclothForeverDB.chars["Tailor Obscura-Realm"], "not kept with the surname")
+  eq(MoonclothForeverDB.chars["Tailor-Realm"], nil, "kept by the first name too")
+  eq(icon().label.text, "Tailor")
+  ok(tip():find("Tailor Obscura", 1, true), "tooltip without the surname")
+end)
+
+test("two characters with the same first name stay apart and are told apart", function()
+  stored("Tailor Obscura", 0)
+  stored("Tailor Lumen", 0)
+  alt()
+  M.login(root)
+  M.pass(15)
+  ok(MoonclothForeverDB.chars["Tailor Obscura-Realm"] and MoonclothForeverDB.chars["Tailor Lumen-Realm"], "merged")
+  local label = icon().label.text
+  ok(label:find("Tailor Lumen", 1, true) or label:find("Tailor Obscura", 1, true), "label without the surname: " .. label)
+  M.slash("forget Tailor")
+  ok(MoonclothForeverDB.chars["Tailor Obscura-Realm"] and MoonclothForeverDB.chars["Tailor Lumen-Realm"],
+    "the first name alone removed one of two")
+  M.slash("forget Tailor Lumen")
+  eq(MoonclothForeverDB.chars["Tailor Lumen-Realm"], nil, "full name not removed")
+  ok(MoonclothForeverDB.chars["Tailor Obscura-Realm"], "the other one removed")
+  M.slash("forget tailor")
+  eq(MoonclothForeverDB.chars["Tailor Obscura-Realm"], nil, "a unique first name not enough")
+end)
+
+test("a tailor kept by the first name alone moves to the name with surname at its login", function()
+  local at = M.server + 3 * DAY
+  stored("Tailor", at)
+  tailor(nil)
+  M.book, M.cd = true, nil
+  M.surname = "Obscura"
+  M.cd = { M.uptime - (4 * DAY - 3 * DAY), 4 * DAY }
+  M.login(root)
+  M.pass(15)
+  eq(MoonclothForeverDB.chars["Tailor-Realm"], nil, "old entry left behind")
+  local c = MoonclothForeverDB.chars["Tailor Obscura-Realm"]
+  ok(c and c.name == "Tailor Obscura", "not moved")
+end)
+
+test("a name the game does not know yet is not kept", function()
+  tailor(0)
+  M.name = UNKNOWNOBJECT
+  M.login(root)
+  M.pass(3)
+  eq(MoonclothForeverDB.chars["Unknown-Realm"], nil)
+  M.name = "Tailor"
+  M.pass(15)
+  ok(MoonclothForeverDB.chars["Tailor-Realm"], "not kept once the name is known")
+end)
+
 io.write(passed + failed, " tests, ", failed, " failed\n")
 os.exit(failed == 0 and 0 or 1)

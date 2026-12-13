@@ -31,6 +31,8 @@ function M.reset()
   M.raising = false     -- every game call about spells and professions fails
   M.oldClient = false   -- a client that lacks the newer events and extras
   M.secretName = false
+  M.surname = nil       -- Forever gives a surname where other clients give the realm
+  UNKNOWNOBJECT = "Unknown"
   M.locale = "enUS"
   M.chat, M.sounds, M.timers, M.tickers = {}, {}, {}, {}
   M.frames, M.tooltip, M.tipOwner, M.asked = {}, {}, nil, nil
@@ -40,7 +42,7 @@ function GetTime() return M.uptime + 0.37 end
 function GetServerTime() return M.server end
 function GetLocale() return M.locale end
 function InCombatLockdown() return M.combat end
-function UnitName() if M.secretName then return M.secret(M.name) end return M.name end
+function UnitName() if M.secretName then return M.secret(M.name) end return M.name, M.surname end
 function GetRealmName() return M.realm end
 function print(...)
   local t = {}
