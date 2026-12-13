@@ -354,7 +354,7 @@ local function Rows(add)
 end
 
 local function FillTooltip(tt, hints)
-  tt:AddDoubleLine("Mooncloth Forever", "v" .. ns.VERSION_TEXT, 0.9, 0.8, 0.5, 1, 0.82, 0)
+  tt:AddDoubleLine("Mooncloth Forever", "v" .. ns.VERSION_TEXT, 0.35, 0.85, 0.8, 1, 0.82, 0)
   local n = Rows(function(name, text, ready)
     if ready then tt:AddDoubleLine(name, text, 1, 1, 1, 0.2, 1, 0.2)
     else tt:AddDoubleLine(name, text, 1, 1, 1, 0.7, 0.7, 0.7) end
@@ -425,20 +425,34 @@ local function CreateIcon()
   tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   local file = Call(C_Item and C_Item.GetItemIconByID, ITEM)
   tex:SetTexture((type(file) == "number" or type(file) == "string") and file or ICON)
-  -- golden light around the icon, pulsing calmly while the icon is shown. It lies behind the
-  -- icon and its ring just outside it: on the bright Mooncloth picture a light on top is not seen
-  local glow = f:CreateTexture(nil, "BORDER")
-  glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
-  glow:SetBlendMode("ADD")
-  glow:SetVertexColor(1, 0.82, 0.25)
-  glow:SetPoint("CENTER")
-  glow:SetSize(SIZE * 2.2, SIZE * 2.2)
-  local ag = glow:CreateAnimationGroup()
-  ag:SetLooping("BOUNCE")
-  local a = ag:CreateAnimation("Alpha")
-  a:SetFromAlpha(1)
-  a:SetToAlpha(0.6)
-  a:SetDuration(0.9)
+  -- golden light around the icon, pulsing calmly while the icon is shown: four strips just
+  -- outside the icon, gold at the edge and fading outward (plain gold where fading is missing)
+  local GOLD, W = { 1, 0.82, 0.25 }, 8
+  local glows, pulses = {}, {}
+  local function Strip(p1, r1, x1, y1, p2, r2, x2, y2, dir, inner)
+    local t = f:CreateTexture(nil, "BORDER")
+    t:SetPoint(p1, f, r1, x1, y1)
+    t:SetPoint(p2, f, r2, x2, y2)
+    t:SetColorTexture(1, 1, 1, 1)
+    local mk = _G.CreateColor
+    local edge = mk and mk(GOLD[1], GOLD[2], GOLD[3], 0.9)
+    local far = mk and mk(GOLD[1], GOLD[2], GOLD[3], 0)
+    local faded = edge and far and t.SetGradient and pcall(t.SetGradient, t, dir,
+      inner == "min" and edge or far, inner == "min" and far or edge)
+    if not faded then t:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.55) end
+    local g = t:CreateAnimationGroup()
+    g:SetLooping("BOUNCE")
+    local a = g:CreateAnimation("Alpha")
+    a:SetFromAlpha(1)
+    a:SetToAlpha(0.45)
+    a:SetDuration(0.9)
+    glows[#glows + 1], pulses[#pulses + 1] = t, g
+  end
+  Strip("BOTTOMLEFT", "TOPLEFT", -W, 0, "TOPRIGHT", "TOPRIGHT", W, W, "VERTICAL", "min")          -- above
+  Strip("TOPLEFT", "BOTTOMLEFT", -W, 0, "BOTTOMRIGHT", "BOTTOMRIGHT", W, -W, "VERTICAL", "max")   -- below
+  Strip("TOPRIGHT", "TOPLEFT", 0, 0, "BOTTOMLEFT", "BOTTOMLEFT", -W, 0, "HORIZONTAL", "max")      -- left
+  Strip("TOPLEFT", "TOPRIGHT", 0, 0, "BOTTOMRIGHT", "BOTTOMRIGHT", W, 0, "HORIZONTAL", "min")     -- right
+  f.glows = glows
   -- one white flash when a tailor becomes ready
   local flash = f:CreateTexture(nil, "OVERLAY", nil, 6)
   flash:SetAllPoints()
@@ -474,9 +488,9 @@ local function CreateIcon()
     if not db.locked then self.dragging = true self:StartMoving() end
   end)
   f:SetScript("OnDragStop", Drop)
-  f:SetScript("OnShow", function() ag:Play() end)
+  f:SetScript("OnShow", function() for _, g in ipairs(pulses) do g:Play() end end)
   f:SetScript("OnHide", function(self)
-    ag:Stop()
+    for _, g in ipairs(pulses) do g:Stop() end
     Drop(self) -- hidden while being dragged: it is put down where it is
     if TipIsMine() then GameTooltip:Hide() end
   end)

@@ -63,6 +63,7 @@ local function utf8cmp(a, b) a, b = fold(a), fold(b) return a == b and 0 or (a <
 -- The game calls change with the scenario, so they are put in place before every step.
 local function install()
   strcmputf8i = not M.oldClient and utf8cmp or nil
+  CreateColor = not M.oldClient and function(r, g, b, a) return { r = r, g = g, b = b, a = a } end or nil
   GetSpellBaseCooldown = M.baseCd and function() return M.baseCd end or nil
   C_Spell = not M.noSpell and { GetSpellCooldown = function(id)
     M.asked = id
@@ -103,7 +104,7 @@ local POINTS = { TOPLEFT = 1, TOP = 1, TOPRIGHT = 1, LEFT = 1, CENTER = 1, RIGHT
 local function nop() end
 local function setPoint(self, point, rel, relPoint, x, y)
   if not POINTS[point] then error("SetPoint: bad point " .. tostring(point), 2) end
-  if M.badPoint and relPoint == "BOTTOMLEFT" then error("SetPoint: refused", 2) end
+  if M.badPoint and rel == UIParent and relPoint == "BOTTOMLEFT" then error("SetPoint: refused", 2) end
   if type(relPoint) == "string" and not POINTS[relPoint] then error("SetPoint: bad point " .. relPoint, 2) end
   for _, v in ipairs({ type(rel) == "number" and rel or 0, type(relPoint) == "number" and relPoint or 0, x or 0, y or 0 }) do
     if type(v) ~= "number" or v ~= v then error("SetPoint: bad offset", 2) end
@@ -134,7 +135,13 @@ local METHODS = {
     StartMoving = function(self) self.moving = true end,
     StopMovingOrSizing = function(self) self.moving = false end,
   },
-  Texture = { SetColorTexture = nop, SetTexCoord = nop, SetBlendMode = nop, SetVertexColor = nop, SetAlpha = nop,
+  Texture = { SetColorTexture = function(self, r, g, b, a) self.color = { r, g, b, a } end,
+    SetGradient = function(self, dir, lo, hi)
+      if M.noGradient then error("no gradient") end
+      if dir ~= "VERTICAL" and dir ~= "HORIZONTAL" then error("SetGradient: bad orientation") end
+      if type(lo) ~= "table" or type(hi) ~= "table" then error("SetGradient: colors expected") end
+      self.gradient = { dir, lo, hi }
+    end, SetTexCoord = nop, SetBlendMode = nop, SetVertexColor = nop, SetAlpha = nop,
     SetTexture = function(self, t) self.texture = t end },
   FontString = { SetFontObject = nop, SetWidth = nop, SetWordWrap = nop,
     SetText = function(self, t) self.text = t end, GetText = function(self) return self.text end },
