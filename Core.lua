@@ -297,12 +297,11 @@ end
 
 local function LeftText(sec)
   if sec <= 0 then return L.ready end
-  local m = ceil(sec / 60)
-  local d, h = floor(m / 1440), floor(m % 1440 / 60)
-  m = m % 60
+  -- days and hours count down as the game's own Tailoring window does; the last hour in minutes
+  local d, h = floor(sec / DAY), floor(sec % DAY / 3600)
   if d > 0 then return format(L.fmtDH, d, h) end
-  if h > 0 then return format(L.fmtHM, h, m) end
-  return format(L.fmtM, m)
+  if h > 0 then return format(L.fmtHM, h, floor(sec % 3600 / 60)) end
+  return format(L.fmtM, math.min(59, ceil(sec / 60)))
 end
 ns.LeftText = LeftText
 

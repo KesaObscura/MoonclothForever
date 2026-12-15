@@ -130,7 +130,10 @@ test("time left is rounded up and never shows zero while waiting", function()
   eq(ns.LeftText(0), "Ready") eq(ns.LeftText(-5), "Ready")
   eq(ns.LeftText(1), "1m") eq(ns.LeftText(60), "1m") eq(ns.LeftText(61), "2m")
   eq(ns.LeftText(3600), "1h 0m")
-  eq(ns.LeftText(DAY - 1), "1d 0h")
+  eq(ns.LeftText(DAY - 1), "23h 59m")
+  eq(ns.LeftText(3599), "59m") eq(ns.LeftText(3 * 3600 + 59 * 60 + 59), "3h 59m")
+  -- just made: the game says "3 Days 22 Hours"
+  eq(ns.LeftText(342000 - 1), "3d 22h")
   eq(ns.LeftText(3 * DAY + 2 * 3600 + 5), "3d 2h")
 end)
 
