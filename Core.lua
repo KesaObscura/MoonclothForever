@@ -59,7 +59,7 @@ local function Good(t, server)
   if not (l and l.t) then return true end
   local since = Call(GetTime)
   if not Num(since) then return false end
-  if since < l.at then return true end -- the computer's uptime counter wrapped: start afresh
+  if since < l.at then l.at = since end -- the computer's uptime counter wrapped: measure from now
   return t <= l.t + (since - l.at) + DAY
 end
 local function Take(t, server)
