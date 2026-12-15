@@ -1026,7 +1026,7 @@ test("forget needs a name; this character stays away until it makes Mooncloth ag
   M.pass(5)
   eq(icon().shown, false, "came back by itself")
   M.slash("")
-  ok(M.said("No tailor with Mooncloth seen yet"), "listed")
+  ok(M.said("Forgotten characters are not listed"), "listed")
   craft(7200)
   M.pass(3)
   M.jump(7300)
@@ -1601,11 +1601,14 @@ test("an empty list says when forgotten characters come back", function()
   M.slash("forget Tailor")
   M.chat = {}
   M.slash("")
-  ok(M.said("No tailor with Mooncloth seen yet") and M.said("Forgotten characters are not listed"), table.concat(M.chat, "\n"))
+  ok(M.said("Forgotten characters are not listed") and not M.said("No tailor with Mooncloth seen yet"), table.concat(M.chat, "\n"))
   stored("Other", M.server + DAY)
   M.chat = {}
   M.slash("")
   ok(not M.said("Forgotten characters"), "said beside a list")
+  MoonclothForeverDB.chars["Other-Realm"] = nil
+  MoonclothForever_OnCompartmentEnter(nil, UIParent)
+  ok(table.concat(M.tooltip, "\n"):find("Forgotten characters are not listed", 1, true), "tooltip")
 end)
 
 test("a tailor on cooldown keeps its wait when no clock answers since login", function()
@@ -1651,6 +1654,30 @@ test("a tailor seen first while no clock answers is not listed as ready", functi
   M.serverTime, M.clock = nil, nil
   M.pass(3)
   ok(entry() and entry().readyAt > M.server + DAY, "not timed once the clock is back")
+end)
+
+test("the computer's uptime counter wrapping in play does not stop the clock", function()
+  stored("Tailor", M.server + 60)
+  alt()
+  M.login(root)
+  M.pass(5)
+  M.uptime = M.uptime - 2 ^ 32 / 1000
+  M.pass(70)
+  eq(icon().shown, true, "not shown after the wrap")
+  ok(M.said("Mooncloth is ready: Tailor"), "not announced")
+end)
+
+test("a computer clock far behind at login gives way to the server clock once it answers", function()
+  tailor(0)
+  M.serverTime = false
+  M.clock = M.server - 365 * DAY
+  M.login(root)
+  M.pass(15)
+  M.serverTime, M.clock = nil, nil
+  M.pass(2)
+  craft(342000)
+  M.pass(3)
+  near(entry().readyAt, M.server + 342000, 5, "saved by the wrong clock")
 end)
 
 io.write(passed + failed, " tests, ", failed, " failed\n")

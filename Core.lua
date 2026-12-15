@@ -47,31 +47,43 @@ local function Call(f, ...)
 end
 
 -- the time of day as a number; the last good reading when the clocks answer nothing believable.
--- A reading before 2020, or a day ahead of the last good one plus the time played since, is not
--- believed. `fromServer`: the reading came from the server clock
-local goodNow, goodAt, fromServer
-local function Good(t)
+-- A reading before 2020 is not believed, nor one more than a day ahead of the last good reading of
+-- the same clock plus the time played since. The server's first reading is always believed.
+-- `fromServer`: the reading came from the server clock
+local goodNow, fromServer
+local last = { [true] = {}, [false] = {} } -- per clock: the last good reading and GetTime() then
+local function Good(t, server)
   if not Num(t) or t <= MIN_TIME then return false end
-  if not goodNow then return true end
+  -- the computer's clock is held to the server's when it has no good reading of its own yet
+  local l = last[server].t and last[server] or not server and last[true]
+  if not (l and l.t) then return true end
   local since = Call(GetTime)
-  return Num(since) and t <= goodNow + (since - goodAt) + DAY
+  if not Num(since) then return false end
+  if since < l.at then return true end -- the computer's uptime counter wrapped: start afresh
+  return t <= l.t + (since - l.at) + DAY
+end
+local function Take(t, server)
+  last[server].t, last[server].at = t, Call(GetTime) or 0
+  goodNow = t
+  return t
 end
 local function Now()
   local t = Call(GetServerTime)
-  fromServer = Good(t)
-  if not fromServer then t = Call(time) end
-  if Good(t) then goodNow, goodAt = t, Call(GetTime) or 0 end
+  fromServer = Good(t, true)
+  if fromServer then return Take(t, true) end
+  t = Call(time)
+  if Good(t, false) then return Take(t, false) end
   return goodNow
 end
 
--- runs `f`; an error is told in chat once per text instead of stopping the addon
-local told = {}
+-- runs `f`; an error is told in chat once per text, at most a few, instead of stopping the addon
+local told, nTold = {}, 0
 local function Safe(f, ...)
   local ok, err = pcall(f, ...)
   if not ok then
     err = tostring(err)
-    if not told[err] then
-      told[err] = true
+    if not told[err] and nTold < 5 then
+      told[err], nTold = true, nTold + 1
       Say(format(L.failed, err))
     end
   end
@@ -399,13 +411,20 @@ local function Rows(add)
   return #list
 end
 
+local function AnyForgotten()
+  for _, c in pairs(db.chars) do if c.ignored then return true end end
+  return false
+end
+
 local function FillTooltip(tt, hints)
   tt:AddDoubleLine("Mooncloth Forever", "v" .. ns.VERSION_TEXT, 0.35, 0.85, 0.8, 1, 0.82, 0)
   local n = Rows(function(name, text, ready)
     if ready then tt:AddDoubleLine(name, text, 1, 1, 1, 0.2, 1, 0.2)
     else tt:AddDoubleLine(name, text, 1, 1, 1, 0.7, 0.7, 0.7) end
   end)
-  if n == 0 then tt:AddLine(L.tipNone, 1, 1, 1, true) end
+  if n == 0 then
+    tt:AddLine(AnyForgotten() and L.forgottenNote or L.tipNone, 1, 1, 1, true)
+  end
   if hints then
     tt:AddLine(L.tipClick, 0.6, 0.8, 1, true)
     if not db.locked then tt:AddLine(L.tipDrag, 0.6, 0.8, 1, true) end
@@ -421,10 +440,7 @@ local function PrintList()
     lines[#lines + 1] = "  " .. name .. ": " .. (ready and "|cff33ff33" or "|cffbbbbbb") .. text .. "|r"
   end)
   if n == 0 then
-    Say(L.tipNone)
-    for _, c in pairs(db.chars) do
-      if c.ignored then print("  " .. L.forgottenNote) break end
-    end
+    Say(AnyForgotten() and L.forgottenNote or L.tipNone)
     return
   end
   Say(L.listHead)
@@ -727,8 +743,8 @@ local function OnEvent(_, event, a, _, c)
     C_Timer.NewTicker(1, function() Safe(Tick) end)
     C_Timer.After(GRACE + 2, function() dirty = true end) -- the game may answer only a moment after login
     Safe(CreateIcon)
-    Refresh()
-    Update()
+    Safe(Refresh)
+    Safe(Update)
     dirty = true
     if not db.seen then
       db.seen = true

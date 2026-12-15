@@ -64,7 +64,7 @@ type `/mcf`: each tailor is listed with "Ready" or the time left.
 | `/mcf hide` | Hide the icon until the next login or reload (same as right-click) |
 | `/mcf show` | Bring back a hidden icon |
 | `/mcf reset` | Default position and size |
-| `/mcf forget Name Surname` | Remove a character from the list. It comes back when it makes Mooncloth again |
+| `/mcf forget Name Surname` | Take a character off the list. It comes back when it makes Mooncloth again |
 | `/mcf help` | Show the commands |
 
 `lock`, `combat` and `sound` also take `on` or `off`, for example `/mcf sound on`.
