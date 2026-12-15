@@ -1242,9 +1242,8 @@ test("a login without a realm name waits for it; an empty realm name is a name",
   ok(MoonclothForeverDB.chars["Tailor-"], "not tracked with this game's empty realm name")
 end)
 
--- what WoW Forever 1.60.1 answered on a tailor in the game (12 Dec): no realm name, profession
--- ids 0, "not ready" for an open window, the cooldown by spell number
-test("the answers of the game itself: a tailor on cooldown is found at login and in the window", function()
+-- no realm name, profession ids 0, "not ready" for an open window, the cooldown by spell number
+test("a tailor on cooldown is found at login and in the window", function()
   M.name, M.realm, M.book = "Stitch", "", true
   M.uptime = 4348227
   M.cd = { 4225913.408, 342000 }
