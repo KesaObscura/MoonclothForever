@@ -56,8 +56,8 @@ Mooncloth Forever is a small Tailoring addon for WoW Forever. It watches the Moo
 
 ## Tested so far
 
-- **In the live game** on WoW Forever 1.60.1: a tailor and alts on one account, across logins and reloads; the time left matches the game's own Tailoring window.
-- The icon, its tooltip, test mode, dragging, sizing, locking and every command, with the Russian game client.
+- **In the live game** on WoW Forever 1.60.1: a tailor and alts on one account, across logins, reloads and a computer restart; the time left matches the game's own Tailoring window.
+- The icon, its tooltip, test mode, dragging, sizing, locking and every command, with the Russian and the English game client.
 
 ## More Forever addons
 
