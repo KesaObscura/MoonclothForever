@@ -6,13 +6,16 @@ Files load in TOC order: Locale.lua (9 languages) -> Core.lua (cooldown, icon, c
 Saved: `MoonclothForeverDB` (account-wide): `v`, `chars["Name Surname-Realm"]` = {readyAt, name, realm,
 ignored, book, gone}, `pos` = {x, y}, `scale`, `locked`, `combat`, `sound`, `seen`.
 
-**Meant to stay small:** no settings window, no new features without the owner.
+**Meant to stay small:** made once, then only the version changes for a new game version. No
+settings window, no new features without the owner.
 
 ## Rules
 
-- **This repository is public and holds only what the addon needs.** Notes, decisions, tools and
-  drafts live in the owner's private repository; **before any work, ask the owner for it and read
-  its Mooncloth notes**. Write findings there, never here. Code comments say what the code does, briefly.
+- **This repository is public and holds only what the addon needs.** What was found out about
+  the game, test results, the owner's decisions, tools and store text drafts live in the owner's
+  private repository (folder `MoonclothForever/`, file `MCF-CLAUDE.md`). **Before any work, attach
+  that repository (ask the owner if it is not in the session) and read it**; write new findings
+  there, never here. Code comments say what the code does, briefly.
 - **Texts for players say what a thing does and when, never how it is done**: tooltips,
   changelog, CurseForge and README carry no word about the game calls behind a feature, and no
   promise the addon does not keep (a test checks the common ones).
@@ -23,8 +26,11 @@ ignored, book, gone}, `pos` = {x, y}, `scale`, `locked`, `combat`, `sound`, `see
 - `icon.tga` is generated outside this repository; never edit it by hand. The reminder icon on
   screen stays the game's Mooncloth icon, so players know it at a glance.
 - Every user-visible text in all 9 locale tables (esMX uses esES, ptPT uses ptBR); the icon, the
-  only control, keeps its tooltip.
-  There is no settings window; every command is covered by `tests/run.lua`.
+  only control, keeps its tooltip. No `/mcf selftest` (owner's series rule for settings windows):
+  there is no settings window, every command is covered by `tests/run.lua`.
+- **Who tests a fix:** a finding is tested again after its fix by the one who found it; a change
+  of our own is tested by an independent agent that did not write it. Only then the build goes
+  to the owner.
 - Run the tests after every change: `lua5.1 tests/run.lua` must end with `0 failed`.
 - After every change, hand the owner a test zip built from the committed state:
   `git archive --format=zip --prefix=MoonclothForever/ -o MoonclothForever-<version>-<hash>.zip HEAD`
