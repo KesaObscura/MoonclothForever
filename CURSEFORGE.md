@@ -79,3 +79,12 @@ Mooncloth Forever is a small Tailoring addon for WoW Forever. It watches the Moo
 [Issues on GitHub](https://github.com/KesaObscura/MoonclothForever/issues), or a comment on this page. Please say what `/mcf` lists and what you expected.
 
 Vollständig auf Deutsch · Totalmente en español · Entièrement en français · Полностью на русском · 한국어 완전 지원 · Totalmente em português · 完整简体中文 · 完整繁體中文 — the addon follows your game language.
+
+- **Deutsch:** Zeigt auf jedem Charakter ein Symbol mit dem Namen des Schneiders, sobald einer deiner Schneider wieder Mondstoff herstellen kann; es kommt bei jedem Login wieder, bis der Mondstoff hergestellt ist. /mcf listet alle Schneider mit der verbleibenden Zeit.
+- **Español:** Muestra en cualquier personaje un icono con el nombre del sastre cuando uno de tus sastres puede volver a fabricar tela lunar; el icono vuelve a aparecer en cada inicio de sesión hasta que la fabriques. /mcf muestra todos tus sastres con el tiempo que falta.
+- **Français :** Affiche sur n'importe quel personnage une icône avec le nom du tailleur dès que l'un de tes tailleurs peut de nouveau fabriquer de l'étoffe lunaire ; elle revient à chaque connexion jusqu'à ce que l'étoffe lunaire soit fabriquée. /mcf liste tous tes tailleurs avec le temps restant.
+- **Русский:** Показывает на любом персонаже значок с именем портного, когда один из ваших портных снова может сделать луноткань; значок появляется при каждом входе, пока луноткань не будет сделана. /mcf показывает всех портных и оставшееся время.
+- **한국어:** 재봉사 중 한 명이 달빛 옷감을 다시 만들 수 있으면 어느 캐릭터에서든 그 재봉사 이름과 함께 아이콘을 보여 줍니다. 달빛 옷감을 만들 때까지 접속할 때마다 다시 나타납니다. '/mcf'는 모든 재봉사와 남은 시간을 보여 줍니다.
+- **Português:** Mostra em qualquer personagem um ícone com o nome do alfaiate quando um dos seus alfaiates pode fazer Tecido Lunar de novo; o ícone volta a cada login até o Tecido Lunar ser feito. /mcf lista todos os alfaiates com o tempo restante.
+- **简体中文：** 当你的某个裁缝可以再次制作月布时，在任何角色上显示带有该裁缝名字的图标；在月布做好之前，每次登录都会再次出现。/mcf 列出所有裁缝及剩余时间。
+- **繁體中文：** 當你的某個裁縫可以再次製作月布時，在任何角色上顯示帶有該裁縫名字的圖示；在月布做好之前，每次登入都會再次出現。/mcf 列出所有裁縫及剩餘時間。
