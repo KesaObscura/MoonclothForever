@@ -12,7 +12,15 @@ it comes back at every login until that tailor has made the Mooncloth. Hover it 
 **Mooncloth timer** of every tailor. One small Tailoring addon: no other addons needed, no
 settings window.
 
+![Mooncloth is ready: the Tailoring window counts down the last seconds, and the icon with the tailor's name shows](docs/images/mooncloth-ready.gif)
+
 *Also for WoW Forever, by the same author: [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever) (never waste a mana potion) and [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever) (time to die for your target and every enemy).*
+
+| Make it and it goes out | Out of the way in a fight |
+|---|---|
+| ![The tailor makes Mooncloth and the icon goes out at once](docs/images/mooncloth-made.gif) | ![The icon hides in a fight and comes back after it](docs/gallery/04_hides_in_combat.png) |
+| **A timer for every tailor** | **Put it where you want** |
+| ![Hover the icon: Ready or the time each tailor still has to wait](docs/gallery/02_mooncloth_timer.png) | ![Drag it, size it from 50 to 200 percent, lock it](docs/gallery/05_move_and_size.png) |
 
 ## Mooncloth cooldown on every character: what it does
 

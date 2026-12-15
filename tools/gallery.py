@@ -87,22 +87,46 @@ def gif(video, start, length, box, width, out):
                     "-vf", vf, "-loop", "0", BASE + "out/" + out], check=True)
     assert os.path.getsize(BASE + "out/" + out) < 5 * 1024 * 1024, out + " over 5 MB"
 
-# name: (source, crop box, scale, blur boxes) -- filled in from the owner's shots
-SHOTS = {}
+def pair(parts, gap=26):
+    # shots side by side, each with a caption under it
+    ims = [(shot(*p[:3]), p[3]) for p in parts]
+    f = ImageFont.truetype(SUBF, 24)
+    out = Image.new("RGB", (sum(i.width for i, _ in ims) + gap * (len(ims) - 1), max(i.height for i, _ in ims) + 44), (16, 19, 28))
+    x, d = 0, ImageDraw.Draw(out)
+    for im, text in ims:
+        out.paste(im, (x, 0))
+        d.text((x + (im.width - d.textlength(text, font=f)) / 2, im.height + 8), text, font=f, fill=WHITE)
+        x += im.width + gap
+    return out
+
+# filled in from the owner's shots of 15 Dec 2026 (English client, Temple of the Moon and Elwynn Forest):
+# name: (source, crop box, scale); "combat": two shots with captions; GIFS: (video, start, length, box, width)
+SHOTS = {
+    "ready": ("120424", (660, 40, 1110, 420), 1.25),
+    "tooltip": ("120804", (790, 70, 1250, 350), 1.45),
+    "chat": ("121005", (30, 913, 470, 1052), 2.0),
+    "moved": ("121025", (690, 40, 1110, 420), 1.25),
+    "combat": [("fight_before", (250, 220, 1060, 620), 0.62, "Before the fight"), ("fight_during", (250, 220, 1060, 620), 0.62, "In the fight: out of the way")],
+    "social": ("120424", (672, 140, 1170, 360), 1.15),
+}
+GIFS = {
+    "mooncloth-ready.gif": ("ready.mp4", 5.6, 6.4, (620, 206, 1030, 545), 440),
+    "mooncloth-made.gif": ("made.mp4", 10.4, 3.6, (780, 560, 1150, 800), 440),
+}
 os.makedirs(BASE + "out", exist_ok=True)
-def have(k): return k in SHOTS and source(SHOTS[k][0])
+def have(k): return k in SHOTS and all(source(p[0]) for p in (SHOTS[k] if isinstance(SHOTS[k], list) else [SHOTS[k]]))
 if have("ready"):
     make("01_mooncloth_ready.png", "Mooncloth is ready", "The icon shows on whichever character you play, with the tailor's name.", shot(*SHOTS["ready"]), feature=True)
 if have("tooltip"):
     make("02_mooncloth_timer.png", "A timer for every tailor", "Hover the icon: \"Ready\" or the time each one still has to wait.", shot(*SHOTS["tooltip"]))
 if have("chat"):
     make("03_list_in_chat.png", "/mcf: all your tailors", "Log in once on each tailor; every character of the account knows.", shot(*SHOTS["chat"]))
+if have("combat"):
+    make("04_hides_in_combat.png", "Out of the way in a fight", "The icon hides when a fight starts and comes back after it.", pair(SHOTS["combat"]))
 if have("moved"):
-    make("04_move_and_size.png", "Put it where you want", "Drag it, size it from 50 to 200 %, lock it. It hides in combat.", shot(*SHOTS["moved"]))
-if have("addons"):
-    make("05_addon_list.png", "Part of the Forever series", "Small addons made for WoW Forever, in 9 languages.", shot(*SHOTS["addons"]))
+    make("05_move_and_size.png", "Put it where you want", "Drag it, size it from 50 to 200 %, lock it.", shot(*SHOTS["moved"]))
 if have("social"):
     social(shot(*SHOTS["social"]))
-for out, (video, start, length, box, width) in (("mooncloth-ready.gif", SHOTS["gif"]),) if "gif" in SHOTS else ():
+for out, (video, start, length, box, width) in GIFS.items():
     if os.path.exists(BASE + "video/" + video):
         gif(video, start, length, box, width, out)
