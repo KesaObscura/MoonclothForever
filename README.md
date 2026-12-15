@@ -28,8 +28,9 @@ settings window.
 - **All your tailors, on all your characters.** Log in once on each tailor; from then on every
   character on the same game account and computer shows when that tailor's Mooncloth is ready.
 - **An icon with the tailor's name.** Several tailors ready: the first one's name and "+1", "+2".
-- **Mooncloth timer.** Hover the icon for all tailors and the time each one still has to wait.
-  Click it for the same list in chat.
+- **Mooncloth timer.** Type `/mcf`, or hover or click the icon while it shows, for all tailors
+  and the time each one still has to wait. Hovering Mooncloth Forever in the addon list at the
+  minimap shows it too.
 - **Out of the way in combat.** The icon hides when a fight starts and returns after it
   (can be switched off).
 - **Hide for now.** Right-click hides the icon until the next login or reload. A tailor that
@@ -84,7 +85,7 @@ type `/mcf`: each tailor is listed with "Ready" or the time left.
 - **Two game accounts or two computers?** Each keeps its own list. A tailor that made its
   Mooncloth on the other computer still shows as ready here until you log in on that tailor here.
   With two game windows of the same account open, the list follows the one you close last.
-- **A tailor I deleted, renamed or moved is still listed.** `/mcf forget Name Surname` removes it.
+- **A tailor I deleted, renamed or moved is still listed.** `/mcf forget Name Surname` takes it off the list.
 - **A tailor shows a wrong time.** Log in on it: the time is read again at every login.
 
 ## More Forever addons

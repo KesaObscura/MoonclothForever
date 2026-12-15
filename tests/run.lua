@@ -1062,7 +1062,7 @@ test("a forgotten character on cooldown stays away too, also when forgotten on a
   eq(icon().shown, false, "shown after its own login")
   craft(7200)
   M.pass(3)
-  ok(not entry().ignored, "a craft does not bring it back")
+  ok(not entry().ignored, "a craft brings it back")
 end)
 
 test("forget finds names whatever the case, also in other alphabets, and by realm", function()
@@ -1391,7 +1391,7 @@ test("a server clock that answers nothing believable cuts no wait and makes nobo
     M.slash("")
     ok(not M.said("Ready"), tostring(bad) .. ": listed as ready")
   end
-  M.serverTime = M.secret(0)
+  M.serverTime, M.clock = M.secret(0), 0
   M.pass(3)
   eq(icon().shown, false, "secret clock")
 end)
@@ -1517,6 +1517,140 @@ test("a hidden character says hidden, not removed, and comes back when it knows 
   M.fire("SPELLS_CHANGED")
   M.pass(3)
   ok(not entry().gone, "not back")
+end)
+
+test("a short cooldown in the open window's last seconds ends no wait", function()
+  tailor(200000)
+  M.login(root)
+  M.pass(13)
+  prove(200000 - 13)
+  M.pass(600)
+  M.chat = {}
+  M.cd = { M.uptime, 1.5 }   -- only a short cooldown is named, the recipe's own is hidden behind it
+  M.open({ learned = true, cd = nil })
+  M.pass(1)
+  M.cd = { M.uptime, 1.5 }
+  M.pass(1)
+  M.cd = { M.uptime, 1.5 }
+  M.pass(1)
+  ok(entry().readyAt > M.server + DAY, "wait ended")
+  ok(not M.said("is ready"), "announced")
+end)
+
+test("a server reading far ahead is not believed", function()
+  tailor(36000)
+  M.login(root)
+  M.pass(15)
+  local at = entry().readyAt
+  M.serverTime = M.server + 400 * DAY
+  M.clock = M.server
+  M.fire("SPELL_UPDATE_COOLDOWN")
+  M.pass(2)
+  M.serverTime, M.clock = nil, nil
+  M.pass(2)
+  near(entry().readyAt, at, 2, "wait moved")
+  alt()
+  M.login(root)
+  M.chat = {}
+  M.serverTime = M.server + 400 * DAY
+  M.clock = M.server + 400 * DAY
+  M.pass(2)
+  ok(not M.said("is ready"), "announced")
+  eq(icon().shown, false)
+end)
+
+test("a craft while no clock answers is timed once the clock is back", function()
+  tailor(0)
+  M.serverTime, M.clock = 0, 0   -- no believable clock since login
+  M.login(root)
+  M.pass(15)
+  craft(342000)
+  M.pass(3)
+  local c = entry()
+  ok(c.readyAt == 0 or c.readyAt > 1.6e9, "saved as " .. tostring(c.readyAt))
+  M.pass(3)
+  M.serverTime, M.clock = nil, nil
+  M.pass(3)
+  ok(entry().readyAt > M.server + 3 * DAY, "not timed")
+  eq(icon().shown, false)
+end)
+
+test("each different error is told once; errors in events and commands stop nothing", function()
+  stored("Tailor", M.server + 30)
+  alt()
+  M.login(root)
+  M.chat = {}
+  MoonclothForeverDB.chars["Broken-Realm"] = { readyAt = "soon", name = "Broken" }
+  M.fire("PLAYER_REGEN_DISABLED")
+  M.fire("PLAYER_REGEN_ENABLED")
+  M.slash("")
+  M.pass(3)
+  MoonclothForeverDB.chars["Broken-Realm"] = { readyAt = {}, name = "Broken" }
+  M.pass(3)
+  local n = 0
+  for _, line in ipairs(M.chat) do if line:find("Something went wrong", 1, true) then n = n + 1 end end
+  ok(n >= 2 and n <= 4, "told " .. n .. " times")
+  MoonclothForeverDB.chars["Broken-Realm"] = nil
+  M.pass(40)
+  ok(M.said("Mooncloth is ready: Tailor"), "stopped")
+end)
+
+test("an empty list says when forgotten characters come back", function()
+  tailor(nil)
+  M.login(root)
+  M.slash("forget Tailor")
+  M.chat = {}
+  M.slash("")
+  ok(M.said("No tailor with Mooncloth seen yet") and M.said("Forgotten characters are not listed"), table.concat(M.chat, "\n"))
+  stored("Other", M.server + DAY)
+  M.chat = {}
+  M.slash("")
+  ok(not M.said("Forgotten characters"), "said beside a list")
+end)
+
+test("a tailor on cooldown keeps its wait when no clock answers since login", function()
+  tailor(200000)
+  M.login(root)
+  M.pass(15)
+  local at = entry().readyAt
+  M.serverTime, M.clock = false, 0
+  M.login(root)
+  M.pass(15)
+  M.fire("SPELL_UPDATE_COOLDOWN")
+  M.pass(2)
+  eq(entry().readyAt, at, "wait changed")
+end)
+
+test("with the server clock at 0 the computer's clock is used", function()
+  stored("Tailor", M.server + 30)
+  alt()
+  M.serverTime = 0
+  M.login(root)
+  M.pass(40)
+  eq(icon().shown, true, "not shown on time")
+end)
+
+test("a clock that goes bad mid-session keeps the last good time", function()
+  stored("Tailor", M.server + DAY)
+  alt()
+  M.login(root)
+  M.pass(2)
+  M.serverTime, M.clock = false, 0
+  M.chat = {}
+  M.slash("")
+  ok(M.said("23h"), table.concat(M.chat, "\n"))
+end)
+
+test("a tailor seen first while no clock answers is not listed as ready", function()
+  tailor(200000)
+  M.serverTime, M.clock = false, 0
+  M.login(root)
+  M.pass(15)
+  ok(not entry() or entry().readyAt > 1.6e9, "listed as ready")
+  ok(not M.said("Something went wrong"), table.concat(M.chat, "\n"))
+  M.serverTime, M.clock = nil, nil
+  M.pass(3)
+  ok(entry() and entry().readyAt > M.server + DAY, "not timed once the clock is back")
 end)
 
 io.write(passed + failed, " tests, ", failed, " failed\n")

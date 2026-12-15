@@ -47,23 +47,33 @@ local function Call(f, ...)
 end
 
 -- the time of day as a number; the last good reading when the clocks answer nothing believable.
--- `fromServer`: the reading came from the server clock
-local goodNow, fromServer
+-- A reading before 2020, or a day ahead of the last good one plus the time played since, is not
+-- believed. `fromServer`: the reading came from the server clock
+local goodNow, goodAt, fromServer
+local function Good(t)
+  if not Num(t) or t <= MIN_TIME then return false end
+  if not goodNow then return true end
+  local since = Call(GetTime)
+  return Num(since) and t <= goodNow + (since - goodAt) + DAY
+end
 local function Now()
   local t = Call(GetServerTime)
-  fromServer = Num(t) and t > MIN_TIME
+  fromServer = Good(t)
   if not fromServer then t = Call(time) end
-  if Num(t) and t > MIN_TIME then goodNow = t end
+  if Good(t) then goodNow, goodAt = t, Call(GetTime) or 0 end
   return goodNow
 end
 
--- runs `f`; an error is told once in chat instead of stopping the addon
-local failedOnce = false
+-- runs `f`; an error is told in chat once per text instead of stopping the addon
+local told = {}
 local function Safe(f, ...)
   local ok, err = pcall(f, ...)
-  if not ok and not failedOnce then
-    failedOnce = true
-    Say(format(L.failed, tostring(err)))
+  if not ok then
+    err = tostring(err)
+    if not told[err] then
+      told[err] = true
+      Say(format(L.failed, err))
+    end
   end
   return ok
 end
@@ -135,7 +145,8 @@ local function SpellLeft()
   if type(info) ~= "table" then return end
   local start, dur = info.startTime, info.duration
   if not Num(start) or not Num(dur) then return end
-  if dur < MIN_CD then return 0 end
+  if dur <= 0 then return 0 end
+  if dur < MIN_CD then return end -- a short cooldown hides the recipe's own: no answer
   local now = GetTime()
   -- a start counted before the clock wrapped around is moved next to now
   if start > now + WRAP / 2 then start = start - WRAP
@@ -175,8 +186,10 @@ end
 -- the game names a running cooldown for this character
 local function SetWait(left)
   if left <= SHORT then return end
-  local c, now = Track(), Now()
-  if c and now then c.readyAt = now + floor(left + 0.5) end
+  local now = Now()
+  if not now then return end
+  local c = Track()
+  if c then c.readyAt = now + floor(left + 0.5) end
 end
 
 -- the game names no cooldown for this character. A stored wait ends only when `sure`
@@ -265,10 +278,10 @@ local function Scan()
     return
   end
   -- no cooldown shown: believed against a stored wait only after this window named a wait in
-  -- this session, when it keeps saying so, and while the spell itself names no wait
+  -- this session, when it keeps saying so, and when the spell itself says there is no wait
   emptyScans = emptyScans + 1
   local left = SpellLeft()
-  SetReady(winWait and emptyScans >= CONFIRM and not (left and left > SHORT))
+  SetReady(winWait and emptyScans >= CONFIRM and left ~= nil and left <= SHORT)
   if winWait and emptyScans < CONFIRM then scanDue = true end
 end
 
@@ -407,7 +420,13 @@ local function PrintList()
   local n = Rows(function(name, text, ready)
     lines[#lines + 1] = "  " .. name .. ": " .. (ready and "|cff33ff33" or "|cffbbbbbb") .. text .. "|r"
   end)
-  if n == 0 then Say(L.tipNone) return end
+  if n == 0 then
+    Say(L.tipNone)
+    for _, c in pairs(db.chars) do
+      if c.ignored then print("  " .. L.forgottenNote) break end
+    end
+    return
+  end
   Say(L.listHead)
   for _, line in ipairs(lines) do print(line) end
 end
@@ -442,6 +461,7 @@ end
 
 local function CreateIcon()
   local f = CreateFrame("Button", "MoonclothForeverIcon", UIParent)
+  f:Hide()
   f:SetSize(SIZE, SIZE)
   f:SetFrameStrata("MEDIUM")
   f:SetClampedToScreen(true)
@@ -648,7 +668,7 @@ local function Slash(msg)
 end
 SLASH_MOONCLOTHFOREVER1 = "/mcf"
 SLASH_MOONCLOTHFOREVER2 = "/mooncloth"
-SlashCmdList["MOONCLOTHFOREVER"] = Slash
+SlashCmdList["MOONCLOTHFOREVER"] = function(msg) Safe(Slash, msg) end
 
 function MoonclothForever_OnCompartmentClick() PrintList() end
 function MoonclothForever_OnCompartmentEnter(_, frame)
@@ -661,7 +681,11 @@ end
 function MoonclothForever_OnCompartmentLeave() GameTooltip:Hide() end
 
 -- once a second: catch up on what could not be read earlier, then show or hide
+local hadNow = true
 local function Tick()
+  local now = Now()
+  if now and not hadNow then dirty = true end -- the clock is back: read the cooldown again
+  hadNow = now ~= nil
   if not me then
     ReadMe()
     if me then dirty = true end
@@ -671,7 +695,7 @@ local function Tick()
   if bookNoAt and GetTime() - bookNoAt >= GRACE then dirty = true end
   if dirty then Refresh() end
   Update()
-  if icon and icon:IsShown() and TipIsMine() then
+  if icon and icon:IsShown() and TipIsMine() and not Fighting() then
     GameTooltip:ClearLines()
     FillTooltip(GameTooltip, true)
     GameTooltip:Show()
@@ -691,7 +715,7 @@ do -- an event this client does not have is left out
     pcall(boot.RegisterEvent, boot, e)
   end
 end
-boot:SetScript("OnEvent", function(_, event, a, _, c)
+local function OnEvent(_, event, a, _, c)
   if event == "ADDON_LOADED" then
     if a == ADDON then InitDB() end
   elseif event == "PLAYER_LOGIN" then
@@ -733,4 +757,5 @@ boot:SetScript("OnEvent", function(_, event, a, _, c)
   else
     dirty = true
   end
-end)
+end
+boot:SetScript("OnEvent", function(...) Safe(OnEvent, ...) end)

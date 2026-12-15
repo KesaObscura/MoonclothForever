@@ -21,7 +21,7 @@ Mooncloth Forever is a small Tailoring addon for WoW Forever. It watches the Moo
 
 - **All your tailors, on all your characters** of the same game account and computer
 - **An icon with the tailor's name**; "+1", "+2" when several tailors are ready
-- **Mooncloth timer per tailor:** type `/mcf`, or hover or click the icon while it shows, for "Ready" or the time left
+- **Mooncloth timer per tailor:** type `/mcf`, or hover or click the icon while it shows, for "Ready" or the time left; hovering Mooncloth Forever in the addon list at the minimap shows it too
 - **Hides in combat** and returns after the fight (can be switched off)
 - **Right-click** hides it until the next login or reload; a tailor that becomes ready later shows it again
 - **Optional sound** when a tailor becomes ready while you play

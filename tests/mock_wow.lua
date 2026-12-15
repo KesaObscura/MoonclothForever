@@ -196,8 +196,12 @@ function M.tocFiles(root)
   local f = assert(io.open(root .. "/MoonclothForever.toc", "rb"))
   local files = {}
   for line in f:lines() do
-    local file = line:match("^([%w_]+%.lua)%s*$")
-    if file then files[#files + 1] = file end
+    line = line:gsub("%s+$", "")
+    if line ~= "" and not line:find("^#") then
+      local file = line:gsub("\\", "/")
+      assert(file:find("%.lua$"), "the toc names a file the tests cannot load: " .. file)
+      files[#files + 1] = file
+    end
   end
   f:close()
   return files
