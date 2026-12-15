@@ -82,7 +82,7 @@ def social(im):
 def gif(video, start, length, box, width, out):
     # the lead GIF: the moment a tailor becomes ready (icon, flash, golden frame, chat line)
     x0, y0, x1, y1 = box
-    vf = "crop=%d:%d:%d:%d,fps=20,scale=%d:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" % (x1 - x0, y1 - y0, x0, y0, width)
+    vf = "crop=%d:%d:%d:%d,fps=15,scale=%d:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" % (x1 - x0, y1 - y0, x0, y0, width)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(start), "-t", str(length), "-i", BASE + "video/" + video,
                     "-vf", vf, "-loop", "0", BASE + "out/" + out], check=True)
     assert os.path.getsize(BASE + "out/" + out) < 5 * 1024 * 1024, out + " over 5 MB"
