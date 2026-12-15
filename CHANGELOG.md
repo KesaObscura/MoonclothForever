@@ -6,8 +6,8 @@
 - `/mcf forget` on an alt now keeps the tailor off the list also after the tailor's next login.
   Any forgotten character comes back when it makes Mooncloth again.
 - `/mcf forget` with a name that fits several characters asks for the full name.
-- If the icon cannot be drawn, the chat line and the sound still come; a problem is named once in
-  chat for a bug report.
+- If the icon cannot be drawn, the chat line and the sound still come; each problem is named once
+  in chat for a bug report.
 - `/mcf` on an empty list says when forgotten characters come back.
 - Help names the words `on` and `off` for `/mcf combat` and `/mcf sound` in every language.
 - Clearer texts when a character no longer knows Mooncloth; French and Portuguese wording.

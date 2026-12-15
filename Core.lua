@@ -423,7 +423,8 @@ local function FillTooltip(tt, hints)
     else tt:AddDoubleLine(name, text, 1, 1, 1, 0.7, 0.7, 0.7) end
   end)
   if n == 0 then
-    tt:AddLine(AnyForgotten() and L.forgottenNote or L.tipNone, 1, 1, 1, true)
+    if AnyForgotten() then tt:AddLine(L.forgottenNote, 1, 1, 1, true) end
+    tt:AddLine(L.tipNone, 1, 1, 1, true)
   end
   if hints then
     tt:AddLine(L.tipClick, 0.6, 0.8, 1, true)
@@ -440,7 +441,8 @@ local function PrintList()
     lines[#lines + 1] = "  " .. name .. ": " .. (ready and "|cff33ff33" or "|cffbbbbbb") .. text .. "|r"
   end)
   if n == 0 then
-    Say(AnyForgotten() and L.forgottenNote or L.tipNone)
+    if AnyForgotten() then Say(L.forgottenNote) end
+    Say(L.tipNone)
     return
   end
   Say(L.listHead)

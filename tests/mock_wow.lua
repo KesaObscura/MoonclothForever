@@ -38,6 +38,7 @@ function M.reset()
   UNKNOWNOBJECT = "Unknown"
   M.locale = "enUS"
   M.chat, M.sounds, M.timers, M.tickers = {}, {}, {}, {}
+  M.errors = 0          -- lines in which the addon told of an error
   M.frames, M.tooltip, M.tipOwner, M.asked = {}, {}, nil, nil
 end
 
@@ -52,6 +53,7 @@ function print(...)
   local t = {}
   for i = 1, select("#", ...) do t[#t + 1] = tostring((select(i, ...))) end
   M.chat[#M.chat + 1] = table.concat(t, " ")
+  if M.chat[#M.chat]:find("Something went wrong", 1, true) then M.errors = M.errors + 1 end
 end
 function PlaySound(id) M.sounds[#M.sounds + 1] = id end
 SOUNDKIT = { READY_CHECK = 8960, ALARM_CLOCK_WARNING_2 = 12867 }

@@ -8,6 +8,10 @@ local function test(name, f)
   M.reset()
   MoonclothForeverDB = nil
   local ok, err = pcall(f)
+  -- an error the addon catches and tells in chat fails every test that does not expect one
+  if ok and M.errors > 0 and not (name:find("error") or name:find("without its light") or name:find("without an icon")) then
+    ok, err = false, M.errors .. " error(s) told in chat"
+  end
   if ok then passed = passed + 1 else
     failed = failed + 1
     io.write("FAIL  ", name, "\n      ", tostring(err), "\n")
@@ -1427,6 +1431,7 @@ test("without an icon at all the chat line and the sound still come", function()
   stored("Tailor", M.server + 30)
   alt()
   MoonclothForeverDB.sound = true
+  MoonclothForeverDB.seen = nil
   local made = CreateFrame
   CreateFrame = function(kind, name)
     if name == "MoonclothForeverIcon" then error("no frame") end
@@ -1435,6 +1440,8 @@ test("without an icon at all the chat line and the sound still come", function()
   M.login(root)
   CreateFrame = made
   eq(M.ns.icon, nil)
+  ok(M.said("An icon appears when Mooncloth is ready"), "login stopped at the icon")
+  eq(M.errors, 1, "more than the missing frame went wrong")
   M.chat = {}
   M.pass(40)
   ok(M.said("Mooncloth is ready: Tailor"), table.concat(M.chat, "\n"))
@@ -1601,7 +1608,8 @@ test("an empty list says when forgotten characters come back", function()
   M.slash("forget Tailor")
   M.chat = {}
   M.slash("")
-  ok(M.said("Forgotten characters are not listed") and not M.said("No tailor with Mooncloth seen yet"), table.concat(M.chat, "\n"))
+  ok(M.said("Forgotten characters are not listed") and M.said("No tailor with Mooncloth seen yet"), table.concat(M.chat, "\n"))
+  ok(M.chat[1]:find("Forgotten", 1, true), "the note comes first")
   stored("Other", M.server + DAY)
   M.chat = {}
   M.slash("")
@@ -1678,6 +1686,19 @@ test("a computer clock far behind at login gives way to the server clock once it
   craft(342000)
   M.pass(3)
   near(entry().readyAt, M.server + 342000, 5, "saved by the wrong clock")
+end)
+
+test("an open tooltip is not rebuilt in a fight", function()
+  tailor(nil)
+  MoonclothForeverDB = { seen = true, combat = false }
+  M.login(root)
+  M.pass(2)
+  tip()
+  M.combat = true
+  M.fire("PLAYER_REGEN_DISABLED")
+  M.tooltip = { "frozen" }
+  M.pass(3)
+  eq(M.tooltip[1], "frozen")
 end)
 
 io.write(passed + failed, " tests, ", failed, " failed\n")
