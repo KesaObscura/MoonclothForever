@@ -1420,6 +1420,7 @@ test("an icon without its light still tells in chat, plays the sound and shows",
   M.noAnimations = true
   M.login(root)
   ok(M.said("Something went wrong"), "not told")
+  eq(M.errors, 1, "more than the light went wrong")
   M.chat = {}
   M.pass(40)
   ok(M.said("Mooncloth is ready: Tailor"), table.concat(M.chat, "\n"))
@@ -1699,6 +1700,25 @@ test("an open tooltip is not rebuilt in a fight", function()
   M.tooltip = { "frozen" }
   M.pass(3)
   eq(M.tooltip[1], "frozen")
+end)
+
+test("errors with ever new texts are told at most five times", function()
+  alt()
+  M.login(root)
+  local fight, n = InCombatLockdown, 0
+  InCombatLockdown = function() n = n + 1 error("broken " .. n) end
+  M.pass(10)
+  InCombatLockdown = fight
+  eq(M.errors, 5)
+end)
+
+test("an error is counted in every language", function()
+  for _, loc in ipairs(LOCALES) do
+    M.reset()
+    M.locale = loc
+    local ns = M.login(root)
+    ok(M.toldError("x " .. ns.LOCALES[loc].failed:gsub("%%s", "boom")), loc)
+  end
 end)
 
 io.write(passed + failed, " tests, ", failed, " failed\n")

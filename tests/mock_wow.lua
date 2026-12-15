@@ -53,7 +53,19 @@ function print(...)
   local t = {}
   for i = 1, select("#", ...) do t[#t + 1] = tostring((select(i, ...))) end
   M.chat[#M.chat + 1] = table.concat(t, " ")
-  if M.chat[#M.chat]:find("Something went wrong", 1, true) then M.errors = M.errors + 1 end
+  if M.toldError(M.chat[#M.chat]) then M.errors = M.errors + 1 end
+end
+-- a chat line in which the addon tells of an error, in any of its languages
+function M.toldError(line)
+  local L = M.ns and M.ns.LOCALES or M.loading and M.loading.LOCALES
+  if not L then return line:find("Something went wrong", 1, true) ~= nil end
+  for _, t in pairs(L) do
+    local f = t.failed
+    local cut = f and (f:find("(", 1, true) or f:find("（", 1, true))
+    local head = cut and f:sub(1, cut - 1):gsub("%s+$", "")
+    if head and head ~= "" and line:find(head, 1, true) then return true end
+  end
+  return false
 end
 function PlaySound(id) M.sounds[#M.sounds + 1] = id end
 SOUNDKIT = { READY_CHECK = 8960, ALARM_CLOCK_WARNING_2 = 12867 }
@@ -216,6 +228,7 @@ function M.login(root)
   M.tipOwner = nil
   SlashCmdList = {}
   local ns = {}
+  M.loading = ns
   for _, file in ipairs(M.tocFiles(root)) do
     assert(loadfile(root .. "/" .. file))("MoonclothForever", ns)
   end
