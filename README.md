@@ -1,6 +1,9 @@
 # Mooncloth Forever – Mooncloth cooldown tracker addon for WoW Forever
 
+[![Release](https://img.shields.io/github/v/release/KesaObscura/MoonclothForever)](https://github.com/KesaObscura/MoonclothForever/releases/latest)
 [![License: MIT](https://img.shields.io/github/license/KesaObscura/MoonclothForever)](LICENSE)
+
+**Download:** [latest release on GitHub](https://github.com/KesaObscura/MoonclothForever/releases/latest)
 
 An addon for **World of Warcraft: Forever** (WoW Forever, "Classic+", client 1.60.1): a
 **Mooncloth cooldown tracker** for all your tailors. When Mooncloth is ready on one of them, an
@@ -9,12 +12,21 @@ it comes back at every login until that tailor has made the Mooncloth. Hover it 
 **Mooncloth timer** of every tailor. One small Tailoring addon: no other addons needed, no
 settings window.
 
+![Mooncloth is ready: the Tailoring window counts down the last seconds, and the icon with the tailor's name shows](docs/images/mooncloth-ready.gif)
+
+*Also for WoW Forever, by the same author: [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever) (never waste a mana potion) and [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever) (time to die for your target and every enemy).*
+
+| Make it and it goes out | Out of the way in a fight |
+|---|---|
+| ![The tailor makes Mooncloth and the icon goes out at once](docs/images/mooncloth-made.gif) | ![The icon hides in a fight and comes back after it](docs/gallery/04_hides_in_combat.png) |
+| **A timer for every tailor** | **Put it where you want** |
+| ![Hover the icon: Ready or the time each tailor still has to wait](docs/gallery/02_mooncloth_timer.png) | ![Drag it, size it from 50 to 200 percent, lock it](docs/gallery/05_move_and_size.png) |
+
 ## Mooncloth cooldown on every character: what it does
 
-- **All your tailors, on all your characters.** Log in once on each tailor and open its
-  Tailoring window; from then on every character on the same game account and computer shows
-  when that tailor's Mooncloth is ready.
-- **An icon with the tailor's name.** Several tailors ready: the first name and "+1", "+2".
+- **All your tailors, on all your characters.** Log in once on each tailor; from then on every
+  character on the same game account and computer shows when that tailor's Mooncloth is ready.
+- **An icon with the tailor's name.** Several tailors ready: the first one's name and "+1", "+2".
 - **Mooncloth timer.** Hover the icon for all tailors and the time each one still has to wait.
   Click it for the same list in chat.
 - **Out of the way in combat.** The icon hides when a fight starts and returns after it
@@ -32,7 +44,7 @@ Unzip the [release zip](https://github.com/KesaObscura/MoonclothForever/releases
 `World of Warcraft/_forever_/Interface/AddOns/` (folder `MoonclothForever`; take the release zip,
 not GitHub's green Code > Download ZIP).
 
-Then log in once on each tailor that can make Mooncloth, open its Tailoring window once, and
+Then log in once on each tailor that can make Mooncloth and
 type `/mcf`: each tailor is listed with "Ready" or the time left.
 
 ## Commands
@@ -50,7 +62,7 @@ type `/mcf`: each tailor is listed with "Ready" or the time left.
 | `/mcf hide` | Hide the icon until the next login or reload (same as right-click) |
 | `/mcf show` | Bring back a hidden icon |
 | `/mcf reset` | Default position and size |
-| `/mcf forget Name` | Remove a character from the list. Your current character stays away until it makes Mooncloth again |
+| `/mcf forget Name Surname` | Remove a character from the list. Your current character stays away until it makes Mooncloth again |
 | `/mcf help` | Show the commands |
 
 `lock`, `combat` and `sound` also take `on` or `off`, for example `/mcf sound on`.
@@ -58,7 +70,7 @@ type `/mcf`: each tailor is listed with "Ready" or the time left.
 ## FAQ: Mooncloth cooldown in WoW Forever
 
 - **How do I track the Mooncloth cooldown on my alts in WoW Forever?** Install Mooncloth Forever,
-  log in once on each tailor and open its Tailoring window. From then on every character of that
+  log in once on each tailor. From then on every character of that
   game account shows an icon when one of the tailors is ready.
 - **Does it track transmutes, the Salt Shaker or other profession cooldowns?** No. It is not a
   general profession cooldown tracker: it knows Mooncloth and nothing else.
@@ -70,13 +82,14 @@ type `/mcf`: each tailor is listed with "Ready" or the time left.
   what it knows, `/mcf test` shows the icon.
 - **Two game accounts or two computers?** Each keeps its own list. With two game windows of the
   same account open, the list follows the one you close last.
-- **A tailor I deleted, renamed or moved is still listed.** `/mcf forget Name` removes it.
-- **A tailor shows a wrong time.** Log in on it and open its Tailoring window.
+- **A tailor I deleted, renamed or moved is still listed.** `/mcf forget Name Surname` removes it.
+- **A tailor shows a wrong time.** Log in on it: the time is read again at every login.
 
-## More addons for WoW Forever
+## More Forever addons
 
 - [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever): never waste a mana potion in WoW Forever: the right potion, rune, mana gem or mana spell lights up when it fits your missing mana.
 - [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever): time to die (TTD) for WoW Forever: about how many seconds your target, your focus and every enemy have left, live in combat, also beside their nameplates.
+- [VertiCrop](https://www.curseforge.com/wow/addons/verticrop): 9:16 crop frame with YouTube Shorts, TikTok and Instagram Reels safe zones in WoW, also on WoW Forever: lay out your UI for vertical video before you record.
 
 ## Bug reports and ideas
 

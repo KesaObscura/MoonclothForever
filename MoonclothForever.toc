@@ -11,7 +11,7 @@
 ## Notes-zhCN: 月布提醒：只要你的某个裁缝可以制作月布，每个角色的屏幕上都会出现一个带有裁缝名字的图标。鼠标悬停可查看所有裁缝及其冷却时间。
 ## Notes-zhTW: 月布提醒：只要你的某個裁縫可以製作月布，每個角色的畫面上都會出現一個帶有裁縫名字的圖示。滑鼠懸停可查看所有裁縫及其冷卻時間。
 ## Version: 1.0.0
-## IconTexture: Interface\Icons\INV_Fabric_MoonRag_01
+## IconTexture: Interface\AddOns\MoonclothForever\icon
 ## AddonCompartmentFunc: MoonclothForever_OnCompartmentClick
 ## AddonCompartmentFuncOnEnter: MoonclothForever_OnCompartmentEnter
 ## AddonCompartmentFuncOnLeave: MoonclothForever_OnCompartmentLeave

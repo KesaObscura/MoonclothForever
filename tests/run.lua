@@ -130,7 +130,10 @@ test("time left is rounded up and never shows zero while waiting", function()
   eq(ns.LeftText(0), "Ready") eq(ns.LeftText(-5), "Ready")
   eq(ns.LeftText(1), "1m") eq(ns.LeftText(60), "1m") eq(ns.LeftText(61), "2m")
   eq(ns.LeftText(3600), "1h 0m")
-  eq(ns.LeftText(DAY - 1), "1d 0h")
+  eq(ns.LeftText(DAY - 1), "23h 59m")
+  eq(ns.LeftText(3599), "59m") eq(ns.LeftText(3 * 3600 + 59 * 60 + 59), "3h 59m")
+  -- just made: the game says "3 Days 22 Hours"
+  eq(ns.LeftText(342000 - 1), "3d 22h")
   eq(ns.LeftText(3 * DAY + 2 * 3600 + 5), "3d 2h")
 end)
 
@@ -313,13 +316,13 @@ test("a game that never reports the cooldown: the craft starts the wait and relo
   eq(icon().shown, true, "ready after the wait")
 end)
 
-test("without any cooldown length the wait is four days; a tiny base cooldown is not believed", function()
+test("without any cooldown length the wait is the game's 95 hours; a tiny base cooldown is not believed", function()
   tailor(nil)
   M.baseCd = 1500
   M.login(root)
   craft(nil)
   M.pass(15)
-  near(entry().readyAt, M.server + 4 * DAY, 16)
+  near(entry().readyAt, M.server + 342000, 16)
 end)
 
 test("a stored wait ends early only when the game named it in this session and then drops it", function()
@@ -712,16 +715,12 @@ test("a window without a cooldown ends a stored wait only when it keeps saying s
   eq(icon().shown, true, "three looks in a row")
 end)
 
-test("a window that is not ready, closed, or shows an unlearned recipe changes nothing", function()
+test("a closed window or an unlearned recipe changes nothing", function()
   M.name = "Tailor"
   stored("Tailor", M.server + DAY)
   M.login(root)
   M.pass(15)
   prove(DAY - 15)
-  M.open({ learned = true, ready = false })
-  M.pass(6)
-  eq(icon().shown, false, "window not ready")
-  M.close()
   M.learnedAnywhere = true
   M.fire("TRADE_SKILL_LIST_UPDATE")
   M.close()
@@ -868,6 +867,25 @@ test("the open tooltip follows the time and goes away with the icon", function()
   eq(M.tipOwner, nil, "tooltip left behind")
 end)
 
+test("the golden light is gold, brightest at the icon's edge and fainter outward", function()
+  tailor(nil)
+  M.login(root)
+  local g = icon().glows
+  eq(#g, 16, "four rings of four strips")
+  local last = 2
+  for k = 1, 4 do
+    local a = g[k * 4].color[4]
+    for j = k * 4 - 3, k * 4 do
+      local c = g[j].color
+      ok(c[1] == 1 and c[2] > 0.6 and c[3] < 0.3, "strip " .. j .. " not gold")
+      eq(c[4], a, "ring " .. k .. " uneven")
+      ok(g[j].point and g[j].point[2] == icon(), "strip " .. j .. " not tied to the icon")
+    end
+    ok(a < last and a > 0, "ring " .. k .. " not fainter than the one inside")
+    last = a
+  end
+end)
+
 test("the light pulses only while the icon is shown", function()
   tailor(nil)
   M.login(root)
@@ -993,7 +1011,7 @@ test("forget needs a name; this character stays away until it makes Mooncloth ag
   M.chat = {}
   M.slash("forget")
   ok(entry() and not entry().ignored, "forgotten without a name")
-  ok(M.said("/mcf forget <name>") and M.said("Tailor: "), "usage and list")
+  ok(M.said("/mcf forget <name surname>") and M.said("Tailor: "), "usage and list")
   M.slash("forget tailor")
   eq(icon().shown, false)
   ok(M.said("Tailor is no longer tracked"))
@@ -1155,6 +1173,10 @@ test("another profession's window, or news without a window, ends no wait", func
   M.pass(10)
   eq(icon().shown, false, "another profession believed")
   M.close()
+  M.open({ learned = true, profession = 0, name = "Cooking" })   -- this game: no number, only the name
+  M.pass(10)
+  eq(icon().shown, false, "another profession believed by its name")
+  M.close()
   M.learnedAnywhere = true
   M.fire("TRADE_SKILL_LIST_UPDATE")
   M.fire("TRADE_SKILL_DATA_SOURCE_CHANGED")
@@ -1209,19 +1231,39 @@ test("hide answers in test mode and when nothing is ready", function()
   eq(icon().shown, true)
 end)
 
-test("a login without a realm name waits for it instead of making a second entry", function()
+test("a login without a realm name waits for it; an empty realm name is a name", function()
   tailor(nil)
   M.realm = nil
   M.login(root)
   M.pass(3)
+  eq(next(MoonclothForeverDB.chars), nil, "tracked before the realm was read")
   M.realm = ""
   M.pass(3)
-  local n = 0
-  for _ in pairs(MoonclothForeverDB.chars) do n = n + 1 end
-  eq(n, 0)
-  M.realm = "Realm"
+  ok(MoonclothForeverDB.chars["Tailor-"], "not tracked with this game's empty realm name")
+end)
+
+-- what WoW Forever 1.60.1 answered on a tailor in the game (12 Dec): no realm name, profession
+-- ids 0, "not ready" for an open window, the cooldown by spell number
+test("the answers of the game itself: a tailor on cooldown is found at login and in the window", function()
+  M.name, M.realm, M.book = "Kesa", "", true
+  M.uptime = 4348227
+  M.cd = { 4225913.408, 342000 }
+  M.baseCd = 342000000
+  M.login(root)
+  M.pass(15)
+  local c = MoonclothForeverDB.chars["Kesa-"]
+  ok(c, "tailor not found at login")
+  near(c.readyAt, M.server + 219686, 20, "time left")
+  M.chat = {}
+  M.slash("")
+  ok(M.said("Kesa: ") and M.said("2d 13h"), table.concat(M.chat, " / "))
+  MoonclothForeverDB.chars = {}
+  M.noSpell = true
+  M.open({ learned = true, cd = 219686.265625, ready = false, profession = 0, name = "Tailoring" })
   M.pass(3)
-  ok(entry(), "not tracked once the realm is known")
+  c = MoonclothForeverDB.chars["Kesa-"]
+  ok(c, "tailor not found in the window")
+  near(c.readyAt, M.server + 219686, 5, "time left from the window")
 end)
 
 test("a saved place the game refuses is dropped", function()
@@ -1232,6 +1274,74 @@ test("a saved place the game refuses is dropped", function()
   M.badPoint = false
   eq(MoonclothForeverDB.pos, nil)
   ok(M.tickers[1], "login stopped")
+end)
+
+test("the addon list shows the addon's own icon, which ships with it", function()
+  local toc = read(root .. "/MoonclothForever.toc")
+  eq(toc:match("## IconTexture: ([^\r\n]+)"), "Interface\\AddOns\\MoonclothForever\\icon")
+  local f = io.open(root .. "/icon.tga", "rb")
+  ok(f, "icon.tga missing")
+  local head = f:read(18)
+  f:close()
+  eq(head:byte(3), 2, "not an uncompressed true-colour tga")
+  eq(head:byte(13) + 256 * head:byte(14), 64, "width")
+  eq(head:byte(15) + 256 * head:byte(16), 64, "height")
+end)
+
+-- Forever characters have a surname ---------------------------------------------------------------
+test("a character is kept and shown by first name and surname", function()
+  tailor(0)
+  M.surname = "Obscura"
+  M.login(root)
+  M.pass(15)
+  ok(MoonclothForeverDB.chars["Tailor Obscura-Realm"], "not kept with the surname")
+  eq(MoonclothForeverDB.chars["Tailor-Realm"], nil, "kept by the first name too")
+  eq(icon().label.text, "Tailor Obscura")
+  ok(tip():find("Tailor Obscura", 1, true), "tooltip without the surname")
+end)
+
+test("two characters with the same first name stay apart and are told apart", function()
+  stored("Tailor Obscura", 0)
+  stored("Tailor Lumen", 0)
+  alt()
+  M.login(root)
+  M.pass(15)
+  ok(MoonclothForeverDB.chars["Tailor Obscura-Realm"] and MoonclothForeverDB.chars["Tailor Lumen-Realm"], "merged")
+  local label = icon().label.text
+  ok(label:find("Tailor Lumen", 1, true) or label:find("Tailor Obscura", 1, true), "label without the surname: " .. label)
+  M.slash("forget Tailor")
+  ok(MoonclothForeverDB.chars["Tailor Obscura-Realm"] and MoonclothForeverDB.chars["Tailor Lumen-Realm"],
+    "the first name alone removed one of two")
+  M.slash("forget Tailor Lumen")
+  eq(MoonclothForeverDB.chars["Tailor Lumen-Realm"], nil, "full name not removed")
+  ok(MoonclothForeverDB.chars["Tailor Obscura-Realm"], "the other one removed")
+  M.slash("forget tailor")
+  eq(MoonclothForeverDB.chars["Tailor Obscura-Realm"], nil, "a unique first name not enough")
+end)
+
+test("a tailor kept by the first name alone moves to the name with surname at its login", function()
+  local at = M.server + 3 * DAY
+  stored("Tailor", at)
+  tailor(nil)
+  M.book, M.cd = true, nil
+  M.surname = "Obscura"
+  M.cd = { M.uptime - (4 * DAY - 3 * DAY), 4 * DAY }
+  M.login(root)
+  M.pass(15)
+  eq(MoonclothForeverDB.chars["Tailor-Realm"], nil, "old entry left behind")
+  local c = MoonclothForeverDB.chars["Tailor Obscura-Realm"]
+  ok(c and c.name == "Tailor Obscura", "not moved")
+end)
+
+test("a name the game does not know yet is not kept", function()
+  tailor(0)
+  M.name = UNKNOWNOBJECT
+  M.login(root)
+  M.pass(3)
+  eq(MoonclothForeverDB.chars["Unknown-Realm"], nil)
+  M.name = "Tailor"
+  M.pass(15)
+  ok(MoonclothForeverDB.chars["Tailor-Realm"], "not kept once the name is known")
 end)
 
 io.write(passed + failed, " tests, ", failed, " failed\n")

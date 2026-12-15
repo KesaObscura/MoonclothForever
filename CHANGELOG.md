@@ -10,5 +10,5 @@ First release.
   reload, `/mcf show` brings it back.
 - Optional sound when a tailor becomes ready (`/mcf sound`).
 - Move, resize (`/mcf scale`), lock (`/mcf lock`), test (`/mcf test`).
-- `/mcf forget Name` removes a character from the list.
+- `/mcf forget Name Surname` removes a character from the list.
 - 9 languages.

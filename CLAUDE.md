@@ -24,6 +24,9 @@ version. No settings window, no new features without the owner.
   e-mail addresses, no player names in commits, PR texts, code, docs or images. Commit messages
   describe the change only.
 - Other addons: ideas only, never code.
+- `icon.tga` (64 px, addon list) is drawn by a script in the private repository (`icons/draw_mcf.py`,
+  series style of `icons/draw_family.py`); never edit it by hand. The reminder icon on screen stays
+  the game's Mooncloth icon, so players know it at a glance.
 - Every user-visible text in all 9 locale tables (esMX uses esES, ptPT uses ptBR); the icon, the
   only control, keeps its tooltip. No `/mcf selftest` (owner's series rule for settings windows):
   there is no settings window, every command is covered by `tests/run.lua`.

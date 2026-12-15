@@ -9,7 +9,7 @@ local SPELL = 18560               -- Mooncloth, the recipe
 local ITEM = 14342                -- Mooncloth, the cloth
 local ICON = "Interface\\Icons\\INV_Fabric_MoonRag_01"
 local DAY = 86400
-local FALLBACK_CD = 4 * DAY       -- used only when the game names no cooldown length
+local FALLBACK_CD = 342000        -- 3 days 23 hours, as the game names it; used only when it names none
 local MIN_CD = 3600               -- a shorter cooldown under the recipe's number is not the recipe's own
 local SHORT = 5                   -- a wait this short is left to the clock
 local WRAP = 2 ^ 32 / 1000
@@ -77,14 +77,25 @@ local function InitDB()
 end
 
 -- "Name-Realm" of the character that is logged in
+-- Forever characters have a surname: the game gives it second, where other clients give the
+-- realm. The key is "Name Surname-Realm"; before 1.0.0 builds keyed by the first name alone
 local function ReadMe()
-  local name = UnitName and UnitName("player")
-  if IsSecret(name) or type(name) ~= "string" or name == "" then return end
+  if not UnitName then return end
+  local ok, name, surname = pcall(UnitName, "player")
+  if not ok or IsSecret(name) or type(name) ~= "string" or name == "" then return end
+  if UNKNOWNOBJECT and name == UNKNOWNOBJECT then return end -- not known yet: asked again later
   local realm = GetRealmName and GetRealmName()
-  if IsSecret(realm) or type(realm) ~= "string" then return end
-  realm = realm:gsub("[%s%-]", "")
-  if realm == "" then return end
-  me = { key = name .. "-" .. realm, name = name, realm = realm }
+  if IsSecret(realm) or type(realm) ~= "string" then return end -- asked again later
+  realm = realm:gsub("[%s%-]", "") -- may stay empty: this game names no realm
+  local full = name
+  if type(surname) == "string" and not IsSecret(surname) and surname ~= "" then full = name .. " " .. surname end
+  me = { key = full .. "-" .. realm, name = full, realm = realm }
+  local before = name .. "-" .. realm
+  if db and full ~= name and db.chars[before] and not db.chars[me.key] then
+    db.chars[me.key], db.chars[before] = db.chars[before], nil
+    db.chars[me.key].name = full
+    wasReady[me.key], wasReady[before] = wasReady[before], nil
+  end
 end
 
 -- the entry of this character; nil when it asked not to be tracked (`sure`: it just crafted)
@@ -213,20 +224,28 @@ local function Refresh()
   if c and book == true then c.book = true end
 end
 
+-- another profession's window says nothing about Mooncloth. This game names the professions by
+-- name only (their numbers are 0), so a name is compared when there is no number
+local function Text(v) return not IsSecret(v) and type(v) == "string" and v ~= "" and v or nil end
+local function OtherProfession(T)
+  local open, own = Call(T.GetBaseProfessionInfo), Call(T.GetProfessionInfoByRecipeID, SPELL)
+  if type(open) ~= "table" or type(own) ~= "table" then return false end
+  local id = Num(open.professionID) and open.professionID > 0 and open.professionID
+  if id and Num(own.professionID) then return id ~= own.professionID and id ~= own.parentProfessionID end
+  local name = Text(open.professionName)
+  local a, b = Text(own.professionName), Text(own.parentProfessionName)
+  if name and (a or b) then return name ~= a and name ~= b end
+  return false
+end
+
 -- the character's own open profession window: is Mooncloth in it, and is it on cooldown
 local function Scan()
   scanDue = false
   if not db or not me or not windowOpen then return end
   if Fighting() then scanDue = true return end
   local T = C_TradeSkillUI
-  if not T or not T.GetRecipeCooldown or Foreign() or Call(T.IsTradeSkillReady) == false then return end
-  -- another profession's window says nothing about Mooncloth
-  local open, own = Call(T.GetBaseProfessionInfo), Call(T.GetProfessionInfoByRecipeID, SPELL)
-  if type(open) == "table" and type(own) == "table" and Num(open.professionID) and Num(own.professionID)
-    and open.professionID ~= own.professionID and open.professionID ~= own.parentProfessionID then
-    emptyScans = 0
-    return
-  end
+  if not T or not T.GetRecipeCooldown or Foreign() then return end
+  if OtherProfession(T) then emptyScans = 0 return end
   local info = Call(T.GetRecipeInfo, SPELL)
   if type(info) ~= "table" or info.learned ~= true then emptyScans = 0 return end
   local read, cd = pcall(T.GetRecipeCooldown, SPELL)
@@ -278,12 +297,11 @@ end
 
 local function LeftText(sec)
   if sec <= 0 then return L.ready end
-  local m = ceil(sec / 60)
-  local d, h = floor(m / 1440), floor(m % 1440 / 60)
-  m = m % 60
+  -- days and hours count down as the game's own Tailoring window does; the last hour in minutes
+  local d, h = floor(sec / DAY), floor(sec % DAY / 3600)
   if d > 0 then return format(L.fmtDH, d, h) end
-  if h > 0 then return format(L.fmtHM, h, m) end
-  return format(L.fmtM, m)
+  if h > 0 then return format(L.fmtHM, h, floor(sec % 3600 / 60)) end
+  return format(L.fmtM, math.min(59, ceil(sec / 60)))
 end
 ns.LeftText = LeftText
 
@@ -347,7 +365,7 @@ local function Rows(add)
 end
 
 local function FillTooltip(tt, hints)
-  tt:AddDoubleLine("Mooncloth Forever", "v" .. ns.VERSION_TEXT, 0.9, 0.8, 0.5, 1, 0.82, 0)
+  tt:AddDoubleLine("Mooncloth Forever", "v" .. ns.VERSION_TEXT, 0.35, 0.85, 0.8, 1, 0.82, 0)
   local n = Rows(function(name, text, ready)
     if ready then tt:AddDoubleLine(name, text, 1, 1, 1, 0.2, 1, 0.2)
     else tt:AddDoubleLine(name, text, 1, 1, 1, 0.7, 0.7, 0.7) end
@@ -418,19 +436,31 @@ local function CreateIcon()
   tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   local file = Call(C_Item and C_Item.GetItemIconByID, ITEM)
   tex:SetTexture((type(file) == "number" or type(file) == "string") and file or ICON)
-  -- golden light around the icon, pulsing calmly while the icon is shown
-  local glow = f:CreateTexture(nil, "OVERLAY")
-  glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
-  glow:SetBlendMode("ADD")
-  glow:SetVertexColor(1, 0.82, 0.25)
-  glow:SetPoint("CENTER")
-  glow:SetSize(SIZE * 1.8, SIZE * 1.8)
-  local ag = glow:CreateAnimationGroup()
-  ag:SetLooping("BOUNCE")
-  local a = ag:CreateAnimation("Alpha")
-  a:SetFromAlpha(1)
-  a:SetToAlpha(0.6)
-  a:SetDuration(0.9)
+  -- golden light around the icon, pulsing calmly while the icon is shown: four thin rings just
+  -- outside the icon, each fainter than the one inside it
+  local GOLD, STEP, FADE = { 1, 0.72, 0.08 }, 2, { 0.95, 0.6, 0.32, 0.14 }
+  local glows, pulses = {}, {}
+  local function Strip(p1, r1, x1, y1, p2, r2, x2, y2, alpha)
+    local t = f:CreateTexture(nil, "BORDER")
+    t:SetPoint(p1, f, r1, x1, y1)
+    t:SetPoint(p2, f, r2, x2, y2)
+    t:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], alpha)
+    local g = t:CreateAnimationGroup()
+    g:SetLooping("BOUNCE")
+    local an = g:CreateAnimation("Alpha")
+    an:SetFromAlpha(1)
+    an:SetToAlpha(0.5)
+    an:SetDuration(0.9)
+    glows[#glows + 1], pulses[#pulses + 1] = t, g
+  end
+  for k, alpha in ipairs(FADE) do
+    local i, o = (k - 1) * STEP, k * STEP -- inner and outer edge of this ring
+    Strip("BOTTOMLEFT", "TOPLEFT", -o, i, "TOPRIGHT", "TOPRIGHT", o, o, alpha)               -- above
+    Strip("TOPLEFT", "BOTTOMLEFT", -o, -i, "BOTTOMRIGHT", "BOTTOMRIGHT", o, -o, alpha)       -- below
+    Strip("TOPRIGHT", "TOPLEFT", -i, i, "BOTTOMLEFT", "BOTTOMLEFT", -o, -i, alpha)           -- left
+    Strip("TOPLEFT", "TOPRIGHT", i, i, "BOTTOMRIGHT", "BOTTOMRIGHT", o, -i, alpha)           -- right
+  end
+  f.glows = glows
   -- one white flash when a tailor becomes ready
   local flash = f:CreateTexture(nil, "OVERLAY", nil, 6)
   flash:SetAllPoints()
@@ -466,9 +496,9 @@ local function CreateIcon()
     if not db.locked then self.dragging = true self:StartMoving() end
   end)
   f:SetScript("OnDragStop", Drop)
-  f:SetScript("OnShow", function() ag:Play() end)
+  f:SetScript("OnShow", function() for _, g in ipairs(pulses) do g:Play() end end)
   f:SetScript("OnHide", function(self)
-    ag:Stop()
+    for _, g in ipairs(pulses) do g:Stop() end
     Drop(self) -- hidden while being dragged: it is put down where it is
     if TipIsMine() then GameTooltip:Hide() end
   end)
@@ -507,7 +537,7 @@ local function Find(text)
     local shown = ShowName(c, key)
     if Same(shown, text) or Same(shown, typed) or Same(key, text) or Same(key, typed) then
       full, nFull = key, nFull + 1
-    elseif c.name and Same(c.name, text) then
+    elseif c.name and (Same(c.name, text) or Same(c.name:match("^(%S+) ") or "", text)) then
       bare, nBare = key, nBare + 1
     end
   end

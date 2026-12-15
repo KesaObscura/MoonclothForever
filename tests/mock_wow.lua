@@ -31,6 +31,8 @@ function M.reset()
   M.raising = false     -- every game call about spells and professions fails
   M.oldClient = false   -- a client that lacks the newer events and extras
   M.secretName = false
+  M.surname = nil       -- Forever gives a surname where other clients give the realm
+  UNKNOWNOBJECT = "Unknown"
   M.locale = "enUS"
   M.chat, M.sounds, M.timers, M.tickers = {}, {}, {}, {}
   M.frames, M.tooltip, M.tipOwner, M.asked = {}, {}, nil, nil
@@ -40,7 +42,7 @@ function GetTime() return M.uptime + 0.37 end
 function GetServerTime() return M.server end
 function GetLocale() return M.locale end
 function InCombatLockdown() return M.combat end
-function UnitName() if M.secretName then return M.secret(M.name) end return M.name end
+function UnitName() if M.secretName then return M.secret(M.name) end return M.name, M.surname end
 function GetRealmName() return M.realm end
 function print(...)
   local t = {}
@@ -88,11 +90,12 @@ local function install()
       if id == 18560 and w then return w.cd end
     end,
     IsTradeSkillReady = function() return not w or w.ready ~= false end,
+    GetChildProfessionInfo = function() return { professionID = 0 } end,
     IsTradeSkillLinked = function() return w and w.linked or false end,
     IsTradeSkillGuild = function() return w and w.guild or false end,
     IsNPCCrafting = function() return false end,
-    GetBaseProfessionInfo = function() if w then return { professionID = w.profession or 197 } end end,
-    GetProfessionInfoByRecipeID = function(id) if id == 18560 then return { professionID = 2540, parentProfessionID = 197 } end end,
+    GetBaseProfessionInfo = function() if w then return { professionID = w.profession or 197, professionName = w.name or "Tailoring" } end end,
+    GetProfessionInfoByRecipeID = function(id) if id == 18560 then return { professionID = 2948, parentProfessionID = 197, professionName = "Classic Tailoring", parentProfessionName = "Tailoring" } end end,
   }
   if not M.oldClient then C_TradeSkillUI.IsTradeSkillGuildMember = function() return false end end
 end
@@ -102,7 +105,7 @@ local POINTS = { TOPLEFT = 1, TOP = 1, TOPRIGHT = 1, LEFT = 1, CENTER = 1, RIGHT
 local function nop() end
 local function setPoint(self, point, rel, relPoint, x, y)
   if not POINTS[point] then error("SetPoint: bad point " .. tostring(point), 2) end
-  if M.badPoint and relPoint == "BOTTOMLEFT" then error("SetPoint: refused", 2) end
+  if M.badPoint and rel == UIParent and relPoint == "BOTTOMLEFT" then error("SetPoint: refused", 2) end
   if type(relPoint) == "string" and not POINTS[relPoint] then error("SetPoint: bad point " .. relPoint, 2) end
   for _, v in ipairs({ type(rel) == "number" and rel or 0, type(relPoint) == "number" and relPoint or 0, x or 0, y or 0 }) do
     if type(v) ~= "number" or v ~= v then error("SetPoint: bad offset", 2) end
@@ -133,7 +136,8 @@ local METHODS = {
     StartMoving = function(self) self.moving = true end,
     StopMovingOrSizing = function(self) self.moving = false end,
   },
-  Texture = { SetColorTexture = nop, SetTexCoord = nop, SetBlendMode = nop, SetVertexColor = nop, SetAlpha = nop,
+  Texture = { SetColorTexture = function(self, r, g, b, a) self.color = { r, g, b, a } end,
+SetTexCoord = nop, SetBlendMode = nop, SetVertexColor = nop, SetAlpha = nop,
     SetTexture = function(self, t) self.texture = t end },
   FontString = { SetFontObject = nop, SetWidth = nop, SetWordWrap = nop,
     SetText = function(self, t) self.text = t end, GetText = function(self) return self.text end },

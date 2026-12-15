@@ -2,13 +2,17 @@
 
 Mooncloth Forever is a small Tailoring addon for WoW Forever. It watches the Mooncloth cooldown of each of your tailors. When one is ready, an icon with the tailor's name shows on whichever character you are playing, alts included, and it comes back at every login until that tailor has made the Mooncloth. Hover it for the Mooncloth timer of every tailor.
 
+![Mooncloth is ready: the Tailoring window counts down the last seconds, and the icon with the tailor's name shows](https://raw.githubusercontent.com/KesaObscura/MoonclothForever/main/docs/images/mooncloth-ready.gif)
+
 *Made for WoW Forever only (client 1.60.1). It does not load in Classic Era, Anniversary or retail.*
 
-*Bugs and wishes: comment here or open an issue on [GitHub](https://github.com/KesaObscura/MoonclothForever/issues).*
+*Also for WoW Forever, by the same author: [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever) (never waste a mana potion) and [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever) (time to die for your target and every enemy).*
+
+*Ideas and bugs: comment here or open an issue on [GitHub](https://github.com/KesaObscura/MoonclothForever/issues).*
 
 ## Mooncloth cooldown on every character: how it works
 
-1. Log in once on each tailor that can make Mooncloth and open its Tailoring window once.
+1. Log in once on each tailor that can make Mooncloth.
 2. Play any character of the same game account on the same computer.
 3. When a tailor is ready, the icon appears with its name. Make the Mooncloth and it goes out.
 4. Hover the icon, or type `/mcf`, for all your tailors and the time each one still has to wait.
@@ -26,6 +30,12 @@ Mooncloth Forever is a small Tailoring addon for WoW Forever. It watches the Moo
 - **In your language:** Mondstoff, Луноткань, Tela lunar, Étoffe lunaire, Tecido Lunar, 달빛 옷감, 月布
 - One small addon: no other addons needed, no settings window
 
+| Make it and it goes out | Out of the way in a fight |
+|---|---|
+| ![The tailor makes Mooncloth and the icon goes out at once](https://raw.githubusercontent.com/KesaObscura/MoonclothForever/main/docs/images/mooncloth-made.gif) | ![The icon hides in a fight and comes back after it](https://raw.githubusercontent.com/KesaObscura/MoonclothForever/main/docs/gallery/04_hides_in_combat.png) |
+| **A timer for every tailor** | **Put it where you want** |
+| ![Hover the icon: Ready or the time each tailor still has to wait](https://raw.githubusercontent.com/KesaObscura/MoonclothForever/main/docs/gallery/02_mooncloth_timer.png) | ![Drag it, size it from 50 to 200 percent, lock it](https://raw.githubusercontent.com/KesaObscura/MoonclothForever/main/docs/gallery/05_move_and_size.png) |
+
 ## Commands (`/mcf` or `/mooncloth`)
 
 - `/mcf` - list your tailors and their Mooncloth cooldowns
@@ -37,26 +47,35 @@ Mooncloth Forever is a small Tailoring addon for WoW Forever. It watches the Moo
 - `/mcf hide` - hide the icon until the next login or reload (same as right-click)
 - `/mcf show` - bring back a hidden icon
 - `/mcf reset` - default position and size
-- `/mcf forget Name` - remove a character from the list
+- `/mcf forget Name Surname` - remove a character from the list
 - `/mcf help` - show the commands
 
 ## FAQ: Mooncloth cooldown in WoW Forever
 
-- **How do I track the Mooncloth cooldown on my alts in WoW Forever?** Install Mooncloth Forever, log in once on each tailor and open its Tailoring window. From then on the Mooncloth cooldown is account-wide: every character of that game account shows an icon when one of the tailors is ready.
+- **How do I track the Mooncloth cooldown on my alts in WoW Forever?** Install Mooncloth Forever, log in once on each tailor. From then on the Mooncloth cooldown is account-wide: every character of that game account shows an icon when one of the tailors is ready.
 - **Is there a Mooncloth timer?** Yes: hover the icon or type `/mcf`. Each tailor is listed with "Ready" or the time left.
 - **Does it track transmutes, the Salt Shaker or other profession cooldowns?** No. Mooncloth Forever is not a general profession cooldown tracker: it knows Mooncloth and nothing else. That is why it needs no setup and no window.
 - **Does it work in Classic Era, Anniversary or retail?** No. It is made for the WoW Forever client (1.60.1) only.
-- **Why is my tailor not in the list?** Log in on that tailor and open its Tailoring window once.
+- **Why is my tailor not in the list?** Log in on that tailor. If it is still missing, open its Tailoring window once.
 - **I installed it and see nothing.** That is right as long as no tailor is ready. `/mcf` shows what it knows, `/mcf test` shows the icon.
 - **Where did the icon go?** It hides during a fight (switch that off with `/mcf combat`) and after a right-click (`/mcf show` brings it back). It goes out for good when the Mooncloth is made.
 - **Does it work across two game accounts or two computers?** No. Each game account on each computer keeps its own list.
 - **Does it make the Mooncloth for me?** No. It only tells you which tailor is ready.
 
-## More addons for WoW Forever
+## Tested so far
+
+- **In the live game** on WoW Forever 1.60.1: a tailor and alts on one account, across logins, reloads and a computer restart; the time left matches the game's own Tailoring window.
+- **The ready moment, live:** the icon comes within a second of the end of the game's own countdown, with its flash, sound and chat line; it hides in a fight and comes back after it, and goes out the moment the Mooncloth is made.
+- The icon, its tooltip, test mode, dragging, sizing, locking and every command, with the Russian and the English game client.
+
+## More Forever addons
 
 - [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever): never waste a mana potion in WoW Forever: the right potion, rune, mana gem or mana spell lights up when it fits your missing mana.
 - [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever): time to die (TTD) for WoW Forever: about how many seconds your target, your focus and every enemy have left, live in combat, also beside their nameplates.
+- [VertiCrop](https://www.curseforge.com/wow/addons/verticrop): 9:16 crop frame with YouTube Shorts, TikTok and Instagram Reels safe zones in WoW, also on WoW Forever: lay out your UI for vertical video before you record.
 
 ## Bug reports
 
 [Issues on GitHub](https://github.com/KesaObscura/MoonclothForever/issues), or a comment on this page. Please say what `/mcf` lists and what you expected.
+
+Vollständig auf Deutsch · Totalmente en español · Entièrement en français · Полностью на русском · 한국어 완전 지원 · Totalmente em português · 完整简体中文 · 完整繁體中文 — the addon follows your game language.
