@@ -76,9 +76,7 @@ local function InitDB()
   end
 end
 
--- "Name-Realm" of the character that is logged in
--- Forever characters have a surname: the game gives it second, where other clients give the
--- realm. The key is "Name Surname-Realm"; before 1.0.0 builds keyed by the first name alone
+-- "Name Surname-Realm" of the character that is logged in; an entry under the first name alone moves to it
 local function ReadMe()
   if not UnitName then return end
   local ok, name, surname = pcall(UnitName, "player")
@@ -121,7 +119,7 @@ local function SpellLeft()
   if not Num(start) or not Num(dur) then return end
   if dur < MIN_CD then return 0 end
   local now = GetTime()
-  -- the game counts the start in a clock that starts over: at a computer restart and after 49 days
+  -- a start counted before the clock wrapped around is moved next to now
   if start > now + WRAP / 2 then start = start - WRAP
   elseif start + dur < now - WRAP / 2 then start = start + WRAP end
   local left = start + dur - now
@@ -224,8 +222,7 @@ local function Refresh()
   if c and book == true then c.book = true end
 end
 
--- another profession's window says nothing about Mooncloth. This game names the professions by
--- name only (their numbers are 0), so a name is compared when there is no number
+-- another profession's window says nothing about Mooncloth; without a number, professions are compared by name
 local function Text(v) return not IsSecret(v) and type(v) == "string" and v ~= "" and v or nil end
 local function OtherProfession(T)
   local open, own = Call(T.GetBaseProfessionInfo), Call(T.GetProfessionInfoByRecipeID, SPELL)

@@ -1,9 +1,10 @@
 # Mooncloth Forever – Mooncloth cooldown tracker addon for WoW Forever
 
 [![Release](https://img.shields.io/github/v/release/KesaObscura/MoonclothForever)](https://github.com/KesaObscura/MoonclothForever/releases/latest)
+[![CurseForge](https://img.shields.io/curseforge/dt/1876830?label=CurseForge)](https://www.curseforge.com/wow/addons/mooncloth-forever)
 [![License: MIT](https://img.shields.io/github/license/KesaObscura/MoonclothForever)](LICENSE)
 
-**Download:** [latest release on GitHub](https://github.com/KesaObscura/MoonclothForever/releases/latest)
+**Download:** [CurseForge](https://www.curseforge.com/wow/addons/mooncloth-forever) (CurseForge app) · [latest release on GitHub](https://github.com/KesaObscura/MoonclothForever/releases/latest)
 
 An addon for **World of Warcraft: Forever** (WoW Forever, "Classic+", client 1.60.1): a
 **Mooncloth cooldown tracker** for all your tailors. When Mooncloth is ready on one of them, an

@@ -1242,26 +1242,25 @@ test("a login without a realm name waits for it; an empty realm name is a name",
   ok(MoonclothForeverDB.chars["Tailor-"], "not tracked with this game's empty realm name")
 end)
 
--- what WoW Forever 1.60.1 answered on a tailor in the game (12 Dec): no realm name, profession
--- ids 0, "not ready" for an open window, the cooldown by spell number
-test("the answers of the game itself: a tailor on cooldown is found at login and in the window", function()
-  M.name, M.realm, M.book = "Kesa", "", true
+-- no realm name, profession ids 0, "not ready" for an open window, the cooldown by spell number
+test("a tailor on cooldown is found at login and in the window", function()
+  M.name, M.realm, M.book = "Stitch", "", true
   M.uptime = 4348227
   M.cd = { 4225913.408, 342000 }
   M.baseCd = 342000000
   M.login(root)
   M.pass(15)
-  local c = MoonclothForeverDB.chars["Kesa-"]
+  local c = MoonclothForeverDB.chars["Stitch-"]
   ok(c, "tailor not found at login")
   near(c.readyAt, M.server + 219686, 20, "time left")
   M.chat = {}
   M.slash("")
-  ok(M.said("Kesa: ") and M.said("2d 13h"), table.concat(M.chat, " / "))
+  ok(M.said("Stitch: ") and M.said("2d 13h"), table.concat(M.chat, " / "))
   MoonclothForeverDB.chars = {}
   M.noSpell = true
   M.open({ learned = true, cd = 219686.265625, ready = false, profession = 0, name = "Tailoring" })
   M.pass(3)
-  c = MoonclothForeverDB.chars["Kesa-"]
+  c = MoonclothForeverDB.chars["Stitch-"]
   ok(c, "tailor not found in the window")
   near(c.readyAt, M.server + 219686, 5, "time left from the window")
 end)
@@ -1291,32 +1290,32 @@ end)
 -- Forever characters have a surname ---------------------------------------------------------------
 test("a character is kept and shown by first name and surname", function()
   tailor(0)
-  M.surname = "Obscura"
+  M.surname = "Needle"
   M.login(root)
   M.pass(15)
-  ok(MoonclothForeverDB.chars["Tailor Obscura-Realm"], "not kept with the surname")
+  ok(MoonclothForeverDB.chars["Tailor Needle-Realm"], "not kept with the surname")
   eq(MoonclothForeverDB.chars["Tailor-Realm"], nil, "kept by the first name too")
-  eq(icon().label.text, "Tailor Obscura")
-  ok(tip():find("Tailor Obscura", 1, true), "tooltip without the surname")
+  eq(icon().label.text, "Tailor Needle")
+  ok(tip():find("Tailor Needle", 1, true), "tooltip without the surname")
 end)
 
 test("two characters with the same first name stay apart and are told apart", function()
-  stored("Tailor Obscura", 0)
+  stored("Tailor Needle", 0)
   stored("Tailor Lumen", 0)
   alt()
   M.login(root)
   M.pass(15)
-  ok(MoonclothForeverDB.chars["Tailor Obscura-Realm"] and MoonclothForeverDB.chars["Tailor Lumen-Realm"], "merged")
+  ok(MoonclothForeverDB.chars["Tailor Needle-Realm"] and MoonclothForeverDB.chars["Tailor Lumen-Realm"], "merged")
   local label = icon().label.text
-  ok(label:find("Tailor Lumen", 1, true) or label:find("Tailor Obscura", 1, true), "label without the surname: " .. label)
+  ok(label:find("Tailor Lumen", 1, true) or label:find("Tailor Needle", 1, true), "label without the surname: " .. label)
   M.slash("forget Tailor")
-  ok(MoonclothForeverDB.chars["Tailor Obscura-Realm"] and MoonclothForeverDB.chars["Tailor Lumen-Realm"],
+  ok(MoonclothForeverDB.chars["Tailor Needle-Realm"] and MoonclothForeverDB.chars["Tailor Lumen-Realm"],
     "the first name alone removed one of two")
   M.slash("forget Tailor Lumen")
   eq(MoonclothForeverDB.chars["Tailor Lumen-Realm"], nil, "full name not removed")
-  ok(MoonclothForeverDB.chars["Tailor Obscura-Realm"], "the other one removed")
+  ok(MoonclothForeverDB.chars["Tailor Needle-Realm"], "the other one removed")
   M.slash("forget tailor")
-  eq(MoonclothForeverDB.chars["Tailor Obscura-Realm"], nil, "a unique first name not enough")
+  eq(MoonclothForeverDB.chars["Tailor Needle-Realm"], nil, "a unique first name not enough")
 end)
 
 test("a tailor kept by the first name alone moves to the name with surname at its login", function()
@@ -1324,13 +1323,13 @@ test("a tailor kept by the first name alone moves to the name with surname at it
   stored("Tailor", at)
   tailor(nil)
   M.book, M.cd = true, nil
-  M.surname = "Obscura"
+  M.surname = "Needle"
   M.cd = { M.uptime - (4 * DAY - 3 * DAY), 4 * DAY }
   M.login(root)
   M.pass(15)
   eq(MoonclothForeverDB.chars["Tailor-Realm"], nil, "old entry left behind")
-  local c = MoonclothForeverDB.chars["Tailor Obscura-Realm"]
-  ok(c and c.name == "Tailor Obscura", "not moved")
+  local c = MoonclothForeverDB.chars["Tailor Needle-Realm"]
+  ok(c and c.name == "Tailor Needle", "not moved")
 end)
 
 test("a name the game does not know yet is not kept", function()
