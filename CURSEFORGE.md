@@ -4,7 +4,9 @@ Mooncloth Forever is a small Tailoring addon for WoW Forever. It watches the Moo
 
 *Made for WoW Forever only (client 1.60.1). It does not load in Classic Era, Anniversary or retail.*
 
-*Bugs and wishes: comment here or open an issue on [GitHub](https://github.com/KesaObscura/MoonclothForever/issues).*
+*Also for WoW Forever, by the same author: [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever) (never waste a mana potion) and [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever) (time to die for your target and every enemy).*
+
+*Ideas and bugs: comment here or open an issue on [GitHub](https://github.com/KesaObscura/MoonclothForever/issues).*
 
 ## Mooncloth cooldown on every character: how it works
 
@@ -52,11 +54,19 @@ Mooncloth Forever is a small Tailoring addon for WoW Forever. It watches the Moo
 - **Does it work across two game accounts or two computers?** No. Each game account on each computer keeps its own list.
 - **Does it make the Mooncloth for me?** No. It only tells you which tailor is ready.
 
-## More addons for WoW Forever
+## Tested so far
+
+- **In the live game** on WoW Forever 1.60.1: a tailor and alts on one account, across logins and reloads; the time left matches the game's own Tailoring window.
+- The icon, its tooltip, test mode, dragging, sizing, locking and every command, with the Russian game client.
+
+## More Forever addons
 
 - [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever): never waste a mana potion in WoW Forever: the right potion, rune, mana gem or mana spell lights up when it fits your missing mana.
 - [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever): time to die (TTD) for WoW Forever: about how many seconds your target, your focus and every enemy have left, live in combat, also beside their nameplates.
+- [VertiCrop](https://www.curseforge.com/wow/addons/verticrop): 9:16 crop frame with YouTube Shorts, TikTok and Instagram Reels safe zones in WoW, also on WoW Forever: lay out your UI for vertical video before you record.
 
 ## Bug reports
 
 [Issues on GitHub](https://github.com/KesaObscura/MoonclothForever/issues), or a comment on this page. Please say what `/mcf` lists and what you expected.
+
+Vollständig auf Deutsch · Totalmente en español · Entièrement en français · Полностью на русском · 한국어 완전 지원 · Totalmente em português · 完整简体中文 · 完整繁體中文 — the addon follows your game language.

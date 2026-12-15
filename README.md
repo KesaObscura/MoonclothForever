@@ -1,6 +1,9 @@
 # Mooncloth Forever – Mooncloth cooldown tracker addon for WoW Forever
 
+[![Release](https://img.shields.io/github/v/release/KesaObscura/MoonclothForever)](https://github.com/KesaObscura/MoonclothForever/releases/latest)
 [![License: MIT](https://img.shields.io/github/license/KesaObscura/MoonclothForever)](LICENSE)
+
+**Download:** [latest release on GitHub](https://github.com/KesaObscura/MoonclothForever/releases/latest)
 
 An addon for **World of Warcraft: Forever** (WoW Forever, "Classic+", client 1.60.1): a
 **Mooncloth cooldown tracker** for all your tailors. When Mooncloth is ready on one of them, an
@@ -9,11 +12,13 @@ it comes back at every login until that tailor has made the Mooncloth. Hover it 
 **Mooncloth timer** of every tailor. One small Tailoring addon: no other addons needed, no
 settings window.
 
+*Also for WoW Forever, by the same author: [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever) (never waste a mana potion) and [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever) (time to die for your target and every enemy).*
+
 ## Mooncloth cooldown on every character: what it does
 
 - **All your tailors, on all your characters.** Log in once on each tailor; from then on every
   character on the same game account and computer shows when that tailor's Mooncloth is ready.
-- **An icon with the tailor's name.** Several tailors ready: the first name and "+1", "+2".
+- **An icon with the tailor's name.** Several tailors ready: the first one's name and "+1", "+2".
 - **Mooncloth timer.** Hover the icon for all tailors and the time each one still has to wait.
   Click it for the same list in chat.
 - **Out of the way in combat.** The icon hides when a fight starts and returns after it
@@ -72,10 +77,11 @@ type `/mcf`: each tailor is listed with "Ready" or the time left.
 - **A tailor I deleted, renamed or moved is still listed.** `/mcf forget Name Surname` removes it.
 - **A tailor shows a wrong time.** Log in on it: the time is read again at every login.
 
-## More addons for WoW Forever
+## More Forever addons
 
 - [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever): never waste a mana potion in WoW Forever: the right potion, rune, mana gem or mana spell lights up when it fits your missing mana.
 - [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever): time to die (TTD) for WoW Forever: about how many seconds your target, your focus and every enemy have left, live in combat, also beside their nameplates.
+- [VertiCrop](https://www.curseforge.com/wow/addons/verticrop): 9:16 crop frame with YouTube Shorts, TikTok and Instagram Reels safe zones in WoW, also on WoW Forever: lay out your UI for vertical video before you record.
 
 ## Bug reports and ideas
 
