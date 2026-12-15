@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.0.0"
+ns.VERSION = "1.0.1"
 ns.BUILD = ("$Format:%h$"):match("^%x+$")
 ns.VERSION_TEXT = ns.VERSION .. (ns.BUILD and " (" .. ns.BUILD .. ")" or "")
 
@@ -15,6 +15,7 @@ local SHORT = 5                   -- a wait this short is left to the clock
 local WRAP = 2 ^ 32 / 1000
 local GRACE = 10                  -- seconds after login in which the spell book is not believed yet
 local CONFIRM = 3                 -- times in a row the open window must show no cooldown
+local MIN_TIME = 1.6e9            -- a clock reading before 2020 is not believed
 local SIZE = 44
 local PREFIX = "|cffe6cc80Mooncloth Forever|r: "
 local DEFAULTS = { scale = 1, locked = false, combat = true, sound = false }
@@ -36,11 +37,6 @@ local floor, ceil, format = math.floor, math.ceil, string.format
 local function IsSecret(v) return issecretvalue ~= nil and issecretvalue(v) or false end
 local function Num(v) return not IsSecret(v) and type(v) == "number" and v == v end
 local function Say(text) print(PREFIX .. text) end
-local function Now()
-  local t = GetServerTime and GetServerTime()
-  if Num(t) then return t end
-  return time()
-end
 local function Fighting() return inCombat or (InCombatLockdown and InCombatLockdown()) or false end
 
 -- calls a game function that may be missing; a secret or failed answer counts as none
@@ -50,11 +46,33 @@ local function Call(f, ...)
   if ok and not IsSecret(a) then return a end
 end
 
+-- the time of day as a number; the last good reading when the clocks answer nothing believable.
+-- `fromServer`: the reading came from the server clock
+local goodNow, fromServer
+local function Now()
+  local t = Call(GetServerTime)
+  fromServer = Num(t) and t > MIN_TIME
+  if not fromServer then t = Call(time) end
+  if Num(t) and t > MIN_TIME then goodNow = t end
+  return goodNow
+end
+
+-- runs `f`; an error is told once in chat instead of stopping the addon
+local failedOnce = false
+local function Safe(f, ...)
+  local ok, err = pcall(f, ...)
+  if not ok and not failedOnce then
+    failedOnce = true
+    Say(format(L.failed, tostring(err)))
+  end
+  return ok
+end
+
 -- saved settings: anything of the wrong kind goes back to its default
 local function InitDB()
   if type(MoonclothForeverDB) ~= "table" then MoonclothForeverDB = {} end
   db = MoonclothForeverDB
-  db.v = 1
+  db.v = math.max(Num(db.v) and db.v or 0, 1)
   for k, v in pairs(DEFAULTS) do
     if type(db[k]) ~= type(v) then db[k] = v end
   end
@@ -157,31 +175,24 @@ end
 -- the game names a running cooldown for this character
 local function SetWait(left)
   if left <= SHORT then return end
-  local c = Track()
-  if c then c.readyAt = Now() + floor(left + 0.5) end
+  local c, now = Track(), Now()
+  if c and now then c.readyAt = now + floor(left + 0.5) end
 end
 
 -- the game names no cooldown for this character. A stored wait ends only when `sure`
 local function SetReady(sure)
   local c = db.chars[me.key]
   if c and c.ignored then return end
-  if c and c.readyAt > Now() and not sure then return end
+  local now = Now()
+  if c and (not now or c.readyAt > now) and not sure then return end
   Track().readyAt = 0
-end
-
-local function Remove(key, text)
-  local c = db.chars[key]
-  if not c then return end
-  local name = c.name or key
-  db.chars[key] = nil
-  wasReady[key] = nil
-  Say(format(text, name))
 end
 
 -- may an empty answer end a stored wait: only after a wait was seen in this session, and when
 -- the answer is still empty some seconds later
 local function Sure(c)
-  if not sawWait or not c or c.readyAt <= Now() then emptyAt = nil return false end
+  local now = Now()
+  if not sawWait or not c or not now or c.readyAt <= now then emptyAt = nil return false end
   if not emptyAt then emptyAt = GetTime() return false end
   if GetTime() - emptyAt < SHORT then return false end
   return true
@@ -254,17 +265,18 @@ local function Scan()
     return
   end
   -- no cooldown shown: believed against a stored wait only after this window named a wait in
-  -- this session, and when it keeps saying so
+  -- this session, when it keeps saying so, and while the spell itself names no wait
   emptyScans = emptyScans + 1
-  SetReady(winWait and emptyScans >= CONFIRM)
+  local left = SpellLeft()
+  SetReady(winWait and emptyScans >= CONFIRM and not (left and left > SHORT))
   if winWait and emptyScans < CONFIRM then scanDue = true end
 end
 
 -- the character just made Mooncloth
 local function Crafted()
   if not db or not me then return end
-  local c = Track(true)
-  c.readyAt = Now() + BaseCooldown()
+  local c, now = Track(true), Now()
+  if now then c.readyAt = now + BaseCooldown() end
   sawWait, winWait, emptyScans = false, false, 0
   dirty, scanDue = true, true
 end
@@ -312,14 +324,22 @@ local function Alert(names)
   end
 end
 
--- shows or hides the icon and names the ready tailors under it
+-- a wait longer than the recipe allows is cut; it is saved so only by the server's clock
+local function ReadyAt(c, now)
+  if c.readyAt - now <= limit then return c.readyAt end
+  local at = now + limit - DAY
+  if fromServer then c.readyAt = at end
+  return at
+end
+
+-- tells about tailors that became ready, shows or hides the icon and names them under it
 local function Update()
-  if not db or not icon then return end
+  if not db then return end
   local now, fight = Now(), Fighting()
+  if not now then return end
   local first, count, new = nil, 0, nil
   for _, e in ipairs(Sorted()) do
-    if e.c.readyAt - now > limit then e.c.readyAt = now + limit - DAY end
-    local ready = e.c.readyAt <= now
+    local ready = ReadyAt(e.c, now) <= now
     if ready then
       count = count + 1
       first = first or e.short
@@ -339,6 +359,7 @@ local function Update()
   end
   primed = true
   if new then Alert(new) end
+  if not icon then return count end
   local show = testMode or (count > 0 and not snoozed and not (db.combat and fight))
   if show then
     local text = first
@@ -355,8 +376,12 @@ end
 local function Rows(add)
   local list, now = Sorted(), Now()
   for _, e in ipairs(list) do
-    local left = e.c.readyAt - now
-    add(e.name, LeftText(left), left <= 0)
+    if now then
+      local left = ReadyAt(e.c, now) - now
+      add(e.name, LeftText(left), left <= 0)
+    else
+      add(e.name, "?", false)
+    end
   end
   return #list
 end
@@ -437,40 +462,44 @@ local function CreateIcon()
   -- outside the icon, each fainter than the one inside it
   local GOLD, STEP, FADE = { 1, 0.72, 0.08 }, 2, { 0.95, 0.6, 0.32, 0.14 }
   local glows, pulses = {}, {}
-  local function Strip(p1, r1, x1, y1, p2, r2, x2, y2, alpha)
-    local t = f:CreateTexture(nil, "BORDER")
-    t:SetPoint(p1, f, r1, x1, y1)
-    t:SetPoint(p2, f, r2, x2, y2)
-    t:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], alpha)
-    local g = t:CreateAnimationGroup()
-    g:SetLooping("BOUNCE")
-    local an = g:CreateAnimation("Alpha")
-    an:SetFromAlpha(1)
-    an:SetToAlpha(0.5)
-    an:SetDuration(0.9)
-    glows[#glows + 1], pulses[#pulses + 1] = t, g
-  end
-  for k, alpha in ipairs(FADE) do
-    local i, o = (k - 1) * STEP, k * STEP -- inner and outer edge of this ring
-    Strip("BOTTOMLEFT", "TOPLEFT", -o, i, "TOPRIGHT", "TOPRIGHT", o, o, alpha)               -- above
-    Strip("TOPLEFT", "BOTTOMLEFT", -o, -i, "BOTTOMRIGHT", "BOTTOMRIGHT", o, -o, alpha)       -- below
-    Strip("TOPRIGHT", "TOPLEFT", -i, i, "BOTTOMLEFT", "BOTTOMLEFT", -o, -i, alpha)           -- left
-    Strip("TOPLEFT", "TOPRIGHT", i, i, "BOTTOMRIGHT", "BOTTOMRIGHT", o, -i, alpha)           -- right
-  end
+  Safe(function()
+    local function Strip(p1, r1, x1, y1, p2, r2, x2, y2, alpha)
+      local t = f:CreateTexture(nil, "BORDER")
+      t:SetPoint(p1, f, r1, x1, y1)
+      t:SetPoint(p2, f, r2, x2, y2)
+      t:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], alpha)
+      local g = t:CreateAnimationGroup()
+      g:SetLooping("BOUNCE")
+      local an = g:CreateAnimation("Alpha")
+      an:SetFromAlpha(1)
+      an:SetToAlpha(0.5)
+      an:SetDuration(0.9)
+      glows[#glows + 1], pulses[#pulses + 1] = t, g
+    end
+    for k, alpha in ipairs(FADE) do
+      local i, o = (k - 1) * STEP, k * STEP -- inner and outer edge of this ring
+      Strip("BOTTOMLEFT", "TOPLEFT", -o, i, "TOPRIGHT", "TOPRIGHT", o, o, alpha)               -- above
+      Strip("TOPLEFT", "BOTTOMLEFT", -o, -i, "BOTTOMRIGHT", "BOTTOMRIGHT", o, -o, alpha)       -- below
+      Strip("TOPRIGHT", "TOPLEFT", -i, i, "BOTTOMLEFT", "BOTTOMLEFT", -o, -i, alpha)           -- left
+      Strip("TOPLEFT", "TOPRIGHT", i, i, "BOTTOMRIGHT", "BOTTOMRIGHT", o, -i, alpha)           -- right
+    end
+  end)
   f.glows = glows
   -- one white flash when a tailor becomes ready
-  local flash = f:CreateTexture(nil, "OVERLAY", nil, 6)
-  flash:SetAllPoints()
-  flash:SetColorTexture(1, 1, 1, 1)
-  flash:SetBlendMode("ADD")
-  flash:SetAlpha(0)
-  local fg = flash:CreateAnimationGroup()
-  local fa = fg:CreateAnimation("Alpha")
-  fa:SetFromAlpha(0.7)
-  fa:SetToAlpha(0)
-  fa:SetDuration(0.6)
-  fg:SetScript("OnFinished", function() flash:SetAlpha(0) end)
-  f.flashAnim = fg
+  Safe(function()
+    local flash = f:CreateTexture(nil, "OVERLAY", nil, 6)
+    flash:SetAllPoints()
+    flash:SetColorTexture(1, 1, 1, 1)
+    flash:SetBlendMode("ADD")
+    flash:SetAlpha(0)
+    local fg = flash:CreateAnimationGroup()
+    local fa = fg:CreateAnimation("Alpha")
+    fa:SetFromAlpha(0.7)
+    fa:SetToAlpha(0)
+    fa:SetDuration(0.6)
+    fg:SetScript("OnFinished", function() flash:SetAlpha(0) end)
+    f.flashAnim = fg
+  end)
   -- the game's outlined font object keeps every alphabet
   f.label = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   local outlined = _G.GameFontNormalOutline
@@ -526,20 +555,27 @@ local function Same(a, b)
   return Call(strcmputf8i, a, b) == 0
 end
 
--- the one entry `text` names: by the name as listed, else by the bare character name
+-- the one entry `text` names: by the name as listed, else by the bare character name; listed
+-- characters first, then hidden ones. Second answer: the name fits several
 local function Find(text)
   local typed = text:gsub("%s", "")
-  local full, bare, nFull, nBare = nil, nil, 0, 0
-  for key, c in pairs(db.chars) do
-    local shown = ShowName(c, key)
-    if Same(shown, text) or Same(shown, typed) or Same(key, text) or Same(key, typed) then
-      full, nFull = key, nFull + 1
-    elseif c.name and (Same(c.name, text) or Same(c.name:match("^(%S+) ") or "", text)) then
-      bare, nBare = key, nBare + 1
+  for _, hidden in ipairs({ false, true }) do
+    local full, bare, nFull, nBare = nil, nil, 0, 0
+    for key, c in pairs(db.chars) do
+      if (c.ignored or c.gone or false) == hidden then
+        local shown = ShowName(c, key)
+        if Same(shown, text) or Same(shown, typed) or Same(key, text) or Same(key, typed) then
+          full, nFull = key, nFull + 1
+        elseif c.name and (Same(c.name, text) or Same(c.name:match("^(%S+) ") or "", text)) then
+          bare, nBare = key, nBare + 1
+        end
+      end
     end
+    if nFull == 1 then return full end
+    if nFull == 0 and nBare == 1 then return bare end
+    if nFull > 1 or nBare > 1 then return nil, true end
   end
-  if nFull == 1 then return full end
-  if nFull == 0 and nBare == 1 then return bare end
+  return nil, false
 end
 
 local function Forget(text)
@@ -548,15 +584,15 @@ local function Forget(text)
     PrintList()
     return
   end
-  local key = Find(text)
+  -- the entry is kept and hidden: a character that makes Mooncloth again is tracked again
+  local key, many = Find(text)
   local c = key and db.chars[key]
-  if c and me and key == me.key and not c.ignored then
+  if c then
     c.ignored = true
-    Say(format(L.forgotMe, me.name))
-  elseif c and not (me and key == me.key) then
-    Remove(key, L.forgot)
+    wasReady[key] = nil
+    Say(format(L.forgotMe, c.name or key))
   else
-    Say(format(L.forgetNone, (text:gsub("|", "||"))))
+    Say(format(many and L.forgetMany or L.forgetNone, (text:gsub("|", "||"))))
     PrintList()
   end
   Update()
@@ -664,9 +700,9 @@ boot:SetScript("OnEvent", function(_, event, a, _, c)
     inCombat = InCombatLockdown and InCombatLockdown() and true or false
     loginAt = GetTime()
     limit = math.max(BaseCooldown(), FALLBACK_CD) + DAY
-    C_Timer.NewTicker(1, Tick)
+    C_Timer.NewTicker(1, function() Safe(Tick) end)
     C_Timer.After(GRACE + 2, function() dirty = true end) -- the game may answer only a moment after login
-    CreateIcon()
+    Safe(CreateIcon)
     Refresh()
     Update()
     dirty = true

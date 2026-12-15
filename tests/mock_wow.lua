@@ -18,7 +18,9 @@ function issecretvalue(v) return SECRET[v] ~= nil end
 
 -- Sets the world back: one account, nobody logged in.
 function M.reset()
-  M.server, M.uptime = 1000000, 5000   -- server clock and seconds since the computer started
+  M.server, M.uptime = 1765000000, 5000 -- server clock (December 2025) and seconds since the computer started
+  M.serverTime = nil    -- what the server clock answers instead, e.g. 0 or a secret
+  M.clock = nil         -- the computer's own clock; nil = the server's
   M.combat = false
   M.name, M.realm = "Tailor", "Realm"
   M.cd = nil            -- { start, duration } of the recipe, in uptime seconds
@@ -31,6 +33,7 @@ function M.reset()
   M.raising = false     -- every game call about spells and professions fails
   M.oldClient = false   -- a client that lacks the newer events and extras
   M.secretName = false
+  M.noAnimations = false -- the client fails to make animations
   M.surname = nil       -- Forever gives a surname where other clients give the realm
   UNKNOWNOBJECT = "Unknown"
   M.locale = "enUS"
@@ -39,7 +42,8 @@ function M.reset()
 end
 
 function GetTime() return M.uptime + 0.37 end
-function GetServerTime() return M.server end
+function GetServerTime() if M.serverTime ~= nil then return M.serverTime end return M.server end
+function time() return M.clock or M.server end
 function GetLocale() return M.locale end
 function InCombatLockdown() return M.combat end
 function UnitName() if M.secretName then return M.secret(M.name) end return M.name, M.surname end
@@ -156,7 +160,11 @@ local function widget(kind, name)
   if kind == "Frame" or kind == "Button" then
     make.CreateTexture, make.CreateFontString = child("Texture"), child("FontString")
   elseif kind == "Texture" then
-    make.CreateAnimationGroup = child("AnimationGroup")
+    local group = child("AnimationGroup")
+    make.CreateAnimationGroup = function(self)
+      if M.noAnimations then error("CreateAnimationGroup failed") end
+      return group(self)
+    end
   elseif kind == "AnimationGroup" then
     make.CreateAnimation = child("Animation")
   end
@@ -183,6 +191,18 @@ GameTooltip = {
   IsOwned = function(_, f) return M.tipOwner == f end,
 }
 
+-- The Lua files the TOC names, in its order.
+function M.tocFiles(root)
+  local f = assert(io.open(root .. "/MoonclothForever.toc", "rb"))
+  local files = {}
+  for line in f:lines() do
+    local file = line:match("^([%w_]+%.lua)%s*$")
+    if file then files[#files + 1] = file end
+  end
+  f:close()
+  return files
+end
+
 -- Loads the addon like the game does and logs the character in. Returns its private table.
 function M.login(root)
   install()
@@ -190,7 +210,7 @@ function M.login(root)
   M.tipOwner = nil
   SlashCmdList = {}
   local ns = {}
-  for _, file in ipairs({ "Locale.lua", "Core.lua" }) do
+  for _, file in ipairs(M.tocFiles(root)) do
     assert(loadfile(root .. "/" .. file))("MoonclothForever", ns)
   end
   M.boot = M.frames[1]
