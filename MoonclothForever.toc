@@ -19,6 +19,7 @@
 ## Author: KesaObscura
 ## X-License: MIT
 ## X-Website: https://github.com/KesaObscura/MoonclothForever
+## X-Curse-Project-ID: 1876830
 
 Locale.lua
 Core.lua
