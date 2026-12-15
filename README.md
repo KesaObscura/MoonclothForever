@@ -9,8 +9,8 @@
 An addon for **World of Warcraft: Forever** (WoW Forever, "Classic+", client 1.60.1): a
 **Mooncloth cooldown tracker** for all your tailors. When Mooncloth is ready on one of them, an
 icon with the tailor's name shows on **whichever character you are playing**, alts included, and
-it comes back at every login until that tailor has made the Mooncloth. Hover it for the
-**Mooncloth timer** of every tailor. One small Tailoring addon: no other addons needed, no
+it comes back at every login until that tailor has made the Mooncloth. Type `/mcf`, or hover
+the icon while it shows, for the **Mooncloth timer** of every tailor. One small Tailoring addon: no other addons needed, no
 settings window.
 
 ![Mooncloth is ready: the Tailoring window counts down the last seconds, and the icon with the tailor's name shows](docs/images/mooncloth-ready.gif)
@@ -28,8 +28,9 @@ settings window.
 - **All your tailors, on all your characters.** Log in once on each tailor; from then on every
   character on the same game account and computer shows when that tailor's Mooncloth is ready.
 - **An icon with the tailor's name.** Several tailors ready: the first one's name and "+1", "+2".
-- **Mooncloth timer.** Hover the icon for all tailors and the time each one still has to wait.
-  Click it for the same list in chat.
+- **Mooncloth timer.** Type `/mcf`, or hover or click the icon while it shows, for all tailors
+  and the time each one still has to wait. Hovering Mooncloth Forever in the addon list at the
+  minimap shows it too.
 - **Out of the way in combat.** The icon hides when a fight starts and returns after it
   (can be switched off).
 - **Hide for now.** Right-click hides the icon until the next login or reload. A tailor that
@@ -41,7 +42,7 @@ settings window.
 
 ## Install
 
-Unzip the [release zip](https://github.com/KesaObscura/MoonclothForever/releases/latest) into
+With the [CurseForge app](https://www.curseforge.com/wow/addons/mooncloth-forever), or unzip the [release zip](https://github.com/KesaObscura/MoonclothForever/releases/latest) into
 `World of Warcraft/_forever_/Interface/AddOns/` (folder `MoonclothForever`; take the release zip,
 not GitHub's green Code > Download ZIP).
 
@@ -63,7 +64,7 @@ type `/mcf`: each tailor is listed with "Ready" or the time left.
 | `/mcf hide` | Hide the icon until the next login or reload (same as right-click) |
 | `/mcf show` | Bring back a hidden icon |
 | `/mcf reset` | Default position and size |
-| `/mcf forget Name Surname` | Remove a character from the list. Your current character stays away until it makes Mooncloth again |
+| `/mcf forget Name Surname` | Take a character off the list. It comes back when it makes Mooncloth again |
 | `/mcf help` | Show the commands |
 
 `lock`, `combat` and `sound` also take `on` or `off`, for example `/mcf sound on`.
@@ -81,9 +82,10 @@ type `/mcf`: each tailor is listed with "Ready" or the time left.
   (`/mcf show` brings it back). It goes out for good when the Mooncloth is made.
 - **I installed it and see nothing.** That is right as long as no tailor is ready. `/mcf` shows
   what it knows, `/mcf test` shows the icon.
-- **Two game accounts or two computers?** Each keeps its own list. With two game windows of the
-  same account open, the list follows the one you close last.
-- **A tailor I deleted, renamed or moved is still listed.** `/mcf forget Name Surname` removes it.
+- **Two game accounts or two computers?** Each keeps its own list. A tailor that made its
+  Mooncloth on the other computer still shows as ready here until you log in on that tailor here.
+  With two game windows of the same account open, the list follows the one you close last.
+- **A tailor I deleted, renamed or moved is still listed.** `/mcf forget Name Surname` takes it off the list.
 - **A tailor shows a wrong time.** Log in on it: the time is read again at every login.
 
 ## More Forever addons

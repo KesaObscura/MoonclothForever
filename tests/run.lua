@@ -8,6 +8,10 @@ local function test(name, f)
   M.reset()
   MoonclothForeverDB = nil
   local ok, err = pcall(f)
+  -- an error the addon catches and tells in chat fails every test that does not expect one
+  if ok and M.errors > 0 and not (name:find("error") or name:find("without its light") or name:find("without an icon")) then
+    ok, err = false, M.errors .. " error(s) told in chat"
+  end
   if ok then passed = passed + 1 else
     failed = failed + 1
     io.write("FAIL  ", name, "\n      ", tostring(err), "\n")
@@ -1015,8 +1019,9 @@ test("forget needs a name; this character stays away until it makes Mooncloth ag
   M.slash("forget tailor")
   eq(icon().shown, false)
   ok(M.said("Tailor is no longer tracked"))
+  M.chat = {}
   M.slash("forget Tailor")
-  ok(M.said("No character named Tailor"), "forgetting twice")
+  ok(M.said("Tailor is no longer tracked") and not M.said("No character"), "forgetting twice")
   M.fire("SPELL_UPDATE_COOLDOWN")
   M.pass(15)
   M.login(root)
@@ -1025,14 +1030,14 @@ test("forget needs a name; this character stays away until it makes Mooncloth ag
   M.pass(5)
   eq(icon().shown, false, "came back by itself")
   M.slash("")
-  ok(M.said("No tailor with Mooncloth seen yet"), "listed")
+  ok(M.said("Forgotten characters are not listed"), "listed")
   craft(7200)
   M.pass(3)
   M.jump(7300)
   eq(icon().shown, true, "tracked again after a craft")
 end)
 
-test("a forgotten character on cooldown stays away too, and can be deleted from an alt", function()
+test("a forgotten character on cooldown stays away too, also when forgotten on an alt", function()
   tailor(7200)
   M.login(root)
   M.slash("forget Tailor")
@@ -1041,10 +1046,27 @@ test("a forgotten character on cooldown stays away too, and can be deleted from 
   ok(entry().ignored, "tracked again by its running cooldown")
   M.jump(7300)
   eq(icon().shown, false)
+  -- forgotten on an alt: the tailor's next login does not bring it back
+  MoonclothForeverDB.chars["Tailor-Realm"] = nil
+  stored("Tailor", M.server + 600)
   alt()
   M.login(root)
+  M.chat = {}
   M.slash("forget Tailor")
-  ok(not entry(), "the entry stays")
+  ok(entry() and entry().ignored, "not hidden from the alt")
+  ok(M.said("Tailor is no longer tracked"), table.concat(M.chat, "\n"))
+  tailor(nil)
+  M.login(root)
+  M.pass(20)
+  M.open({ learned = true })
+  M.pass(5)
+  M.close()
+  M.jump(700)
+  ok(entry().ignored, "back after its own login")
+  eq(icon().shown, false, "shown after its own login")
+  craft(7200)
+  M.pass(3)
+  ok(not entry().ignored, "a craft brings it back")
 end)
 
 test("forget finds names whatever the case, also in other alphabets, and by realm", function()
@@ -1056,15 +1078,15 @@ test("forget finds names whatever the case, also in other alphabets, and by real
   stored("Twin", 0, "Elsewhere")
   M.login(root)
   M.slash("forget old")
-  ok(not MoonclothForeverDB.chars["Old-Realm"], "Old stays")
+  ok(MoonclothForeverDB.chars["Old-Realm"].ignored, "Old stays")
   M.slash("forget портной")
-  ok(not MoonclothForeverDB.chars["Портной-Realm"], "Cyrillic name stays")
+  ok(MoonclothForeverDB.chars["Портной-Realm"].ignored, "Cyrillic name stays")
   M.slash("forget far-blood furnace")
-  ok(not MoonclothForeverDB.chars["Far-BloodFurnace"], "realm with a space")
+  ok(MoonclothForeverDB.chars["Far-BloodFurnace"].ignored, "realm with a space")
   M.slash("forget Twin-Elsewhere")
-  ok(MoonclothForeverDB.chars["Twin-Realm"] and not MoonclothForeverDB.chars["Twin-Elsewhere"], "the wrong twin")
+  ok(not MoonclothForeverDB.chars["Twin-Realm"].ignored and MoonclothForeverDB.chars["Twin-Elsewhere"].ignored, "the wrong twin")
   M.slash("forget twin")
-  ok(not MoonclothForeverDB.chars["Twin-Realm"])
+  ok(MoonclothForeverDB.chars["Twin-Realm"].ignored)
   eq(icon().shown, false)
 end)
 
@@ -1075,8 +1097,11 @@ test("an unknown or unclear name removes nobody, shows the list and prints no ch
   M.login(root)
   M.chat = {}
   M.slash("forget twin")
-  ok(MoonclothForeverDB.chars["Twin-One"] and MoonclothForeverDB.chars["Twin-Two"], "one of two removed")
-  ok(M.said("No character named twin") and M.said("Twin-One: "), "list")
+  ok(not MoonclothForeverDB.chars["Twin-One"].ignored and not MoonclothForeverDB.chars["Twin-Two"].ignored, "one of two removed")
+  ok(M.said("Several characters are named twin") and M.said("Twin-One: "), "list")
+  M.chat = {}
+  M.slash("forget nobody")
+  ok(M.said("No character named nobody"), "unknown name")
   M.slash("forget |Hitem:1|h[x]|h")
   ok(M.said("||Hitem:1||h[x]||h"), "chat codes not made harmless")
   M.slash("forget")
@@ -1206,13 +1231,13 @@ test("forget finds a character of another realm by its bare name, unless two sha
   stored("Far", M.server + DAY, "Elsewhere")
   M.login(root)
   M.slash("forget far")
-  ok(not MoonclothForeverDB.chars["Far-Elsewhere"], "not removed")
+  ok(MoonclothForeverDB.chars["Far-Elsewhere"].ignored, "not removed")
   stored("Far", M.server + DAY, "Elsewhere")
   stored("Far", M.server + DAY, "Third")
   M.slash("forget far")
-  ok(MoonclothForeverDB.chars["Far-Elsewhere"] and MoonclothForeverDB.chars["Far-Third"], "one of two removed")
+  ok(not MoonclothForeverDB.chars["Far-Elsewhere"].ignored and not MoonclothForeverDB.chars["Far-Third"].ignored, "one of two removed")
   M.slash("forget far-third")
-  ok(MoonclothForeverDB.chars["Far-Elsewhere"] and not MoonclothForeverDB.chars["Far-Third"])
+  ok(not MoonclothForeverDB.chars["Far-Elsewhere"].ignored and MoonclothForeverDB.chars["Far-Third"].ignored)
 end)
 
 test("hide answers in test mode and when nothing is ready", function()
@@ -1309,13 +1334,15 @@ test("two characters with the same first name stay apart and are told apart", fu
   local label = icon().label.text
   ok(label:find("Tailor Lumen", 1, true) or label:find("Tailor Needle", 1, true), "label without the surname: " .. label)
   M.slash("forget Tailor")
-  ok(MoonclothForeverDB.chars["Tailor Needle-Realm"] and MoonclothForeverDB.chars["Tailor Lumen-Realm"],
+  ok(not MoonclothForeverDB.chars["Tailor Needle-Realm"].ignored and not MoonclothForeverDB.chars["Tailor Lumen-Realm"].ignored,
     "the first name alone removed one of two")
   M.slash("forget Tailor Lumen")
-  eq(MoonclothForeverDB.chars["Tailor Lumen-Realm"], nil, "full name not removed")
-  ok(MoonclothForeverDB.chars["Tailor Needle-Realm"], "the other one removed")
+  ok(MoonclothForeverDB.chars["Tailor Lumen-Realm"].ignored, "full name not removed")
+  ok(not MoonclothForeverDB.chars["Tailor Needle-Realm"].ignored, "the other one removed")
+  M.chat = {}
   M.slash("forget tailor")
-  eq(MoonclothForeverDB.chars["Tailor Needle-Realm"], nil, "a unique first name not enough")
+  ok(MoonclothForeverDB.chars["Tailor Needle-Realm"].ignored, "the one name still listed not enough")
+  ok(M.said("Tailor Needle is no longer tracked"), table.concat(M.chat, "\n"))
 end)
 
 test("a tailor kept by the first name alone moves to the name with surname at its login", function()
@@ -1341,6 +1368,357 @@ test("a name the game does not know yet is not kept", function()
   M.name = "Tailor"
   M.pass(15)
   ok(MoonclothForeverDB.chars["Tailor-Realm"], "not kept once the name is known")
+end)
+
+-- 1.0.1 ------------------------------------------------------------------------------------------
+test("the toc loads the texts before the code, and nothing else", function()
+  eq(table.concat(M.tocFiles(root), " "), "Locale.lua Core.lua")
+end)
+
+test("a server clock that answers nothing believable cuts no wait and makes nobody ready", function()
+  for _, bad in ipairs({ 0, false, -1, 5000, 0 / 0 }) do
+    M.reset()
+    MoonclothForeverDB = nil
+    tailor(200000)
+    M.login(root)
+    M.pass(15)
+    local at = entry().readyAt
+    alt()
+    M.serverTime = bad
+    M.clock = bad == false and 0 or nil -- the computer's clock is wrong too
+    M.login(root)
+    M.chat = {}
+    M.pass(5)
+    eq(entry().readyAt, at, tostring(bad) .. ": wait changed")
+    eq(icon().shown, false, tostring(bad) .. ": shown as ready")
+    ok(not M.said("is ready"), tostring(bad) .. ": announced")
+    M.slash("")
+    ok(not M.said("Ready"), tostring(bad) .. ": listed as ready")
+  end
+  M.serverTime, M.clock = M.secret(0), 0
+  M.pass(3)
+  eq(icon().shown, false, "secret clock")
+end)
+
+test("a wait cut by the computer's own clock is shown cut but not saved so", function()
+  stored("Tailor", M.server + 4 * DAY)
+  alt()
+  M.serverTime = false
+  M.clock = M.server - 30 * DAY -- the computer's clock is a month behind
+  M.login(root)
+  M.pass(2)
+  eq(entry().readyAt, M.server + 4 * DAY - 2, "saved by the computer's clock")
+  M.serverTime, M.clock = nil, nil
+  M.pass(2)
+  ok(entry().readyAt > M.server + 3 * DAY, "wait lost")
+end)
+
+test("an icon without its light still tells in chat, plays the sound and shows", function()
+  stored("Tailor", M.server + 30)
+  alt()
+  MoonclothForeverDB.sound = true
+  M.noAnimations = true
+  M.login(root)
+  ok(M.said("Something went wrong"), "not told")
+  eq(M.errors, 1, "more than the light went wrong")
+  M.chat = {}
+  M.pass(40)
+  ok(M.said("Mooncloth is ready: Tailor"), table.concat(M.chat, "\n"))
+  eq(#M.sounds, 1, "sound")
+  eq(icon().shown, true, "icon")
+end)
+
+test("without an icon at all the chat line and the sound still come", function()
+  stored("Tailor", M.server + 30)
+  alt()
+  MoonclothForeverDB.sound = true
+  MoonclothForeverDB.seen = nil
+  local made = CreateFrame
+  CreateFrame = function(kind, name)
+    if name == "MoonclothForeverIcon" then error("no frame") end
+    return made(kind, name)
+  end
+  M.login(root)
+  CreateFrame = made
+  eq(M.ns.icon, nil)
+  ok(M.said("An icon appears when Mooncloth is ready"), "login stopped at the icon")
+  eq(M.errors, 1, "more than the missing frame went wrong")
+  M.chat = {}
+  M.pass(40)
+  ok(M.said("Mooncloth is ready: Tailor"), table.concat(M.chat, "\n"))
+  eq(#M.sounds, 1, "sound")
+  M.slash("")
+  M.slash("scale 150")
+  M.slash("reset")
+  M.slash("test")
+  M.slash("hide")
+  MoonclothForever_OnCompartmentEnter(nil, UIParent)
+end)
+
+test("an error once a second is told once and the addon keeps going", function()
+  stored("Tailor", M.server + 30)
+  alt()
+  M.login(root)
+  MoonclothForeverDB.chars["Broken-Realm"] = { readyAt = "soon", name = "Broken" }
+  M.chat = {}
+  M.pass(5)
+  local n = 0
+  for _, line in ipairs(M.chat) do if line:find("Something went wrong", 1, true) then n = n + 1 end end
+  eq(n, 1, "told")
+  MoonclothForeverDB.chars["Broken-Realm"] = nil
+  M.pass(40)
+  ok(M.said("Mooncloth is ready: Tailor"), "stopped")
+end)
+
+test("a window opened again without the cooldown filled in ends no wait the spell still names", function()
+  tailor(200000)
+  M.login(root)
+  M.pass(13)
+  prove(200000 - 13)
+  M.pass(600)
+  M.chat = {}
+  M.open({ learned = true, cd = nil })
+  M.pass(6)
+  ok(entry().readyAt > M.server + DAY, "wait ended")
+  eq(icon().shown, false)
+  ok(not M.said("is ready"), "announced")
+end)
+
+test("a newer version mark in the saved data is kept", function()
+  MoonclothForeverDB = { v = 2, seen = true }
+  alt()
+  M.login(root)
+  eq(MoonclothForeverDB.v, 2)
+  MoonclothForeverDB = { v = "x", seen = true }
+  M.login(root)
+  eq(MoonclothForeverDB.v, 1)
+end)
+
+test("help names the switch words that work, in every language", function()
+  for _, loc in ipairs(LOCALES) do
+    M.reset()
+    MoonclothForeverDB = nil
+    M.locale = loc
+    alt()
+    local ns = M.login(root)
+    for _, k in ipairs({ "helpCombat", "helpSound" }) do
+      ok(ns.LOCALES[loc][k]:find("on/off", 1, true), loc .. "." .. k)
+    end
+    M.slash("sound on")
+    eq(MoonclothForeverDB.sound, true, loc)
+    M.slash("sound off")
+    eq(MoonclothForeverDB.sound, false, loc)
+  end
+end)
+
+test("a hidden character says hidden, not removed, and comes back when it knows the recipe", function()
+  tailor(0)
+  M.login(root)
+  M.pass(15)
+  M.book, M.cd = false, nil
+  M.fire("SPELLS_CHANGED")
+  M.chat = {}
+  M.pass(30)
+  ok(M.said("is hidden from the list"), table.concat(M.chat, "\n"))
+  ok(entry() and entry().gone, "kept")
+  M.book = true
+  M.fire("SPELLS_CHANGED")
+  M.pass(3)
+  ok(not entry().gone, "not back")
+end)
+
+test("a short cooldown in the open window's last seconds ends no wait", function()
+  tailor(200000)
+  M.login(root)
+  M.pass(13)
+  prove(200000 - 13)
+  M.pass(600)
+  M.chat = {}
+  M.cd = { M.uptime, 1.5 }   -- only a short cooldown is named, the recipe's own is hidden behind it
+  M.open({ learned = true, cd = nil })
+  M.pass(1)
+  M.cd = { M.uptime, 1.5 }
+  M.pass(1)
+  M.cd = { M.uptime, 1.5 }
+  M.pass(1)
+  ok(entry().readyAt > M.server + DAY, "wait ended")
+  ok(not M.said("is ready"), "announced")
+end)
+
+test("a server reading far ahead is not believed", function()
+  tailor(36000)
+  M.login(root)
+  M.pass(15)
+  local at = entry().readyAt
+  M.serverTime = M.server + 400 * DAY
+  M.clock = M.server
+  M.fire("SPELL_UPDATE_COOLDOWN")
+  M.pass(2)
+  M.serverTime, M.clock = nil, nil
+  M.pass(2)
+  near(entry().readyAt, at, 2, "wait moved")
+  alt()
+  M.login(root)
+  M.chat = {}
+  M.serverTime = M.server + 400 * DAY
+  M.clock = M.server + 400 * DAY
+  M.pass(2)
+  ok(not M.said("is ready"), "announced")
+  eq(icon().shown, false)
+end)
+
+test("a craft while no clock answers is timed once the clock is back", function()
+  tailor(0)
+  M.serverTime, M.clock = 0, 0   -- no believable clock since login
+  M.login(root)
+  M.pass(15)
+  craft(342000)
+  M.pass(3)
+  local c = entry()
+  ok(c.readyAt == 0 or c.readyAt > 1.6e9, "saved as " .. tostring(c.readyAt))
+  M.pass(3)
+  M.serverTime, M.clock = nil, nil
+  M.pass(3)
+  ok(entry().readyAt > M.server + 3 * DAY, "not timed")
+  eq(icon().shown, false)
+end)
+
+test("each different error is told once; errors in events and commands stop nothing", function()
+  stored("Tailor", M.server + 30)
+  alt()
+  M.login(root)
+  M.chat = {}
+  MoonclothForeverDB.chars["Broken-Realm"] = { readyAt = "soon", name = "Broken" }
+  M.fire("PLAYER_REGEN_DISABLED")
+  M.fire("PLAYER_REGEN_ENABLED")
+  M.slash("")
+  M.pass(3)
+  MoonclothForeverDB.chars["Broken-Realm"] = { readyAt = {}, name = "Broken" }
+  M.pass(3)
+  local n = 0
+  for _, line in ipairs(M.chat) do if line:find("Something went wrong", 1, true) then n = n + 1 end end
+  ok(n >= 2 and n <= 4, "told " .. n .. " times")
+  MoonclothForeverDB.chars["Broken-Realm"] = nil
+  M.pass(40)
+  ok(M.said("Mooncloth is ready: Tailor"), "stopped")
+end)
+
+test("an empty list says when forgotten characters come back", function()
+  tailor(nil)
+  M.login(root)
+  M.slash("forget Tailor")
+  M.chat = {}
+  M.slash("")
+  ok(M.said("Forgotten characters are not listed") and M.said("No tailor with Mooncloth seen yet"), table.concat(M.chat, "\n"))
+  ok(M.chat[1]:find("Forgotten", 1, true), "the note comes first")
+  stored("Other", M.server + DAY)
+  M.chat = {}
+  M.slash("")
+  ok(not M.said("Forgotten characters"), "said beside a list")
+  MoonclothForeverDB.chars["Other-Realm"] = nil
+  MoonclothForever_OnCompartmentEnter(nil, UIParent)
+  ok(table.concat(M.tooltip, "\n"):find("Forgotten characters are not listed", 1, true), "tooltip")
+end)
+
+test("a tailor on cooldown keeps its wait when no clock answers since login", function()
+  tailor(200000)
+  M.login(root)
+  M.pass(15)
+  local at = entry().readyAt
+  M.serverTime, M.clock = false, 0
+  M.login(root)
+  M.pass(15)
+  M.fire("SPELL_UPDATE_COOLDOWN")
+  M.pass(2)
+  eq(entry().readyAt, at, "wait changed")
+end)
+
+test("with the server clock at 0 the computer's clock is used", function()
+  stored("Tailor", M.server + 30)
+  alt()
+  M.serverTime = 0
+  M.login(root)
+  M.pass(40)
+  eq(icon().shown, true, "not shown on time")
+end)
+
+test("a clock that goes bad mid-session keeps the last good time", function()
+  stored("Tailor", M.server + DAY)
+  alt()
+  M.login(root)
+  M.pass(2)
+  M.serverTime, M.clock = false, 0
+  M.chat = {}
+  M.slash("")
+  ok(M.said("23h"), table.concat(M.chat, "\n"))
+end)
+
+test("a tailor seen first while no clock answers is not listed as ready", function()
+  tailor(200000)
+  M.serverTime, M.clock = false, 0
+  M.login(root)
+  M.pass(15)
+  ok(not entry() or entry().readyAt > 1.6e9, "listed as ready")
+  ok(not M.said("Something went wrong"), table.concat(M.chat, "\n"))
+  M.serverTime, M.clock = nil, nil
+  M.pass(3)
+  ok(entry() and entry().readyAt > M.server + DAY, "not timed once the clock is back")
+end)
+
+test("the computer's uptime counter wrapping in play does not stop the clock", function()
+  stored("Tailor", M.server + 60)
+  alt()
+  M.login(root)
+  M.pass(5)
+  M.uptime = M.uptime - 2 ^ 32 / 1000
+  M.pass(70)
+  eq(icon().shown, true, "not shown after the wrap")
+  ok(M.said("Mooncloth is ready: Tailor"), "not announced")
+end)
+
+test("a computer clock far behind at login gives way to the server clock once it answers", function()
+  tailor(0)
+  M.serverTime = false
+  M.clock = M.server - 365 * DAY
+  M.login(root)
+  M.pass(15)
+  M.serverTime, M.clock = nil, nil
+  M.pass(2)
+  craft(342000)
+  M.pass(3)
+  near(entry().readyAt, M.server + 342000, 5, "saved by the wrong clock")
+end)
+
+test("an open tooltip is not rebuilt in a fight", function()
+  tailor(nil)
+  MoonclothForeverDB = { seen = true, combat = false }
+  M.login(root)
+  M.pass(2)
+  tip()
+  M.combat = true
+  M.fire("PLAYER_REGEN_DISABLED")
+  M.tooltip = { "frozen" }
+  M.pass(3)
+  eq(M.tooltip[1], "frozen")
+end)
+
+test("errors with ever new texts are told at most five times", function()
+  alt()
+  M.login(root)
+  local fight, n = InCombatLockdown, 0
+  InCombatLockdown = function() n = n + 1 error("broken " .. n) end
+  M.pass(10)
+  InCombatLockdown = fight
+  eq(M.errors, 5)
+end)
+
+test("an error is counted in every language", function()
+  for _, loc in ipairs(LOCALES) do
+    M.reset()
+    M.locale = loc
+    local ns = M.login(root)
+    ok(M.toldError("x " .. ns.LOCALES[loc].failed:gsub("%%s", "boom")), loc)
+  end
 end)
 
 io.write(passed + failed, " tests, ", failed, " failed\n")

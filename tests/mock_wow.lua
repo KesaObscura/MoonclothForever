@@ -18,7 +18,9 @@ function issecretvalue(v) return SECRET[v] ~= nil end
 
 -- Sets the world back: one account, nobody logged in.
 function M.reset()
-  M.server, M.uptime = 1000000, 5000   -- server clock and seconds since the computer started
+  M.server, M.uptime = 1765000000, 5000 -- server clock (December 2025) and seconds since the computer started
+  M.serverTime = nil    -- what the server clock answers instead, e.g. 0 or a secret
+  M.clock = nil         -- the computer's own clock; nil = the server's
   M.combat = false
   M.name, M.realm = "Tailor", "Realm"
   M.cd = nil            -- { start, duration } of the recipe, in uptime seconds
@@ -31,15 +33,18 @@ function M.reset()
   M.raising = false     -- every game call about spells and professions fails
   M.oldClient = false   -- a client that lacks the newer events and extras
   M.secretName = false
+  M.noAnimations = false -- the client fails to make animations
   M.surname = nil       -- Forever gives a surname where other clients give the realm
   UNKNOWNOBJECT = "Unknown"
   M.locale = "enUS"
   M.chat, M.sounds, M.timers, M.tickers = {}, {}, {}, {}
+  M.errors = 0          -- lines in which the addon told of an error
   M.frames, M.tooltip, M.tipOwner, M.asked = {}, {}, nil, nil
 end
 
 function GetTime() return M.uptime + 0.37 end
-function GetServerTime() return M.server end
+function GetServerTime() if M.serverTime ~= nil then return M.serverTime end return M.server end
+function time() return M.clock or M.server end
 function GetLocale() return M.locale end
 function InCombatLockdown() return M.combat end
 function UnitName() if M.secretName then return M.secret(M.name) end return M.name, M.surname end
@@ -48,6 +53,19 @@ function print(...)
   local t = {}
   for i = 1, select("#", ...) do t[#t + 1] = tostring((select(i, ...))) end
   M.chat[#M.chat + 1] = table.concat(t, " ")
+  if M.toldError(M.chat[#M.chat]) then M.errors = M.errors + 1 end
+end
+-- a chat line in which the addon tells of an error, in any of its languages
+function M.toldError(line)
+  local L = M.ns and M.ns.LOCALES or M.loading and M.loading.LOCALES
+  if not L then return line:find("Something went wrong", 1, true) ~= nil end
+  for _, t in pairs(L) do
+    local f = t.failed
+    local cut = f and (f:find("(", 1, true) or f:find("（", 1, true))
+    local head = cut and f:sub(1, cut - 1):gsub("%s+$", "")
+    if head and head ~= "" and line:find(head, 1, true) then return true end
+  end
+  return false
 end
 function PlaySound(id) M.sounds[#M.sounds + 1] = id end
 SOUNDKIT = { READY_CHECK = 8960, ALARM_CLOCK_WARNING_2 = 12867 }
@@ -156,7 +174,11 @@ local function widget(kind, name)
   if kind == "Frame" or kind == "Button" then
     make.CreateTexture, make.CreateFontString = child("Texture"), child("FontString")
   elseif kind == "Texture" then
-    make.CreateAnimationGroup = child("AnimationGroup")
+    local group = child("AnimationGroup")
+    make.CreateAnimationGroup = function(self)
+      if M.noAnimations then error("CreateAnimationGroup failed") end
+      return group(self)
+    end
   elseif kind == "AnimationGroup" then
     make.CreateAnimation = child("Animation")
   end
@@ -183,6 +205,22 @@ GameTooltip = {
   IsOwned = function(_, f) return M.tipOwner == f end,
 }
 
+-- The Lua files the TOC names, in its order.
+function M.tocFiles(root)
+  local f = assert(io.open(root .. "/MoonclothForever.toc", "rb"))
+  local files = {}
+  for line in f:lines() do
+    line = line:gsub("%s+$", "")
+    if line ~= "" and not line:find("^#") then
+      local file = line:gsub("\\", "/")
+      assert(file:find("%.lua$"), "the toc names a file the tests cannot load: " .. file)
+      files[#files + 1] = file
+    end
+  end
+  f:close()
+  return files
+end
+
 -- Loads the addon like the game does and logs the character in. Returns its private table.
 function M.login(root)
   install()
@@ -190,7 +228,8 @@ function M.login(root)
   M.tipOwner = nil
   SlashCmdList = {}
   local ns = {}
-  for _, file in ipairs({ "Locale.lua", "Core.lua" }) do
+  M.loading = ns
+  for _, file in ipairs(M.tocFiles(root)) do
     assert(loadfile(root .. "/" .. file))("MoonclothForever", ns)
   end
   M.boot = M.frames[1]
