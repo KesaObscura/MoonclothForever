@@ -686,7 +686,8 @@ local function Add(text)
   local c = db.chars[me.key]
   if c and not c.ignored and not c.gone then Say(format(L.addAlready, c.name or me.name)) return end
   local left = SpellLeft()
-  if not (InBook() == true or Learned() or (left and left > 0)) then Say(L.addNone) return end
+  local book = InBook()
+  if not (book == true or (book == nil and Learned()) or (left and left > 0)) then Say(L.addNone) return end
   Adopt()
   c = Track(true)
   wasReady[me.key] = true -- put back by hand: not announced

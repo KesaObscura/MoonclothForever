@@ -2483,6 +2483,17 @@ test("an entry with an empty name is shown by its key, never as a nameless row",
   ok(not icon().label.text:find("^ "), "label " .. icon().label.text)
 end)
 
+test("add on a character whose spell book says no takes over nothing", function()
+  stored("Tailor", M.server + DAY)
+  M.name, M.surname, M.book, M.learnedAnywhere = "Tailor", "Alt", false, true
+  M.login(root)
+  M.pass(15)
+  M.chat = {}
+  M.slash("add")
+  ok(M.said("Only a character that has learned Mooncloth"), table.concat(M.chat, "\n"))
+  ok(MoonclothForeverDB.chars["Tailor-Realm"] and not MoonclothForeverDB.chars["Tailor Alt-Realm"], "taken over")
+end)
+
 -- I: every chat text in every language, without errors or broken placeholders
 test("every command says its own text in every language, with nothing left unformatted", function()
   for _, loc in ipairs({ "enUS", "deDE", "ruRU", "esES", "esMX", "frFR", "ptBR", "koKR", "zhCN", "zhTW" }) do
