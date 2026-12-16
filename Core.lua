@@ -587,8 +587,10 @@ local function CreateIcon()
       Place()
     end
   end
+  -- moving and hiding need Ctrl, so a press meant for the camera does neither
+  local function Ctrl() return Call(IsControlKeyDown) == true end
   f:SetScript("OnDragStart", function(self)
-    if not db.locked then self.dragging = true self:StartMoving() end
+    if not db.locked and Ctrl() then self.dragging = true self:StartMoving() end
   end)
   f:SetScript("OnDragStop", Drop)
   f:SetScript("OnShow", function() for _, g in ipairs(pulses) do g:Play() end end)
@@ -598,7 +600,9 @@ local function CreateIcon()
     if TipIsMine() then GameTooltip:Hide() end
   end)
   f:SetScript("OnClick", function(_, button)
-    if button == "RightButton" then Snooze() else PrintList() end
+    if button ~= "RightButton" then PrintList()
+    elseif Ctrl() then Snooze()
+    else Say(L.ctrlHint) end
   end)
   f:SetScript("OnEnter", ShowTip)
   f:SetScript("OnLeave", function() GameTooltip:Hide() end)

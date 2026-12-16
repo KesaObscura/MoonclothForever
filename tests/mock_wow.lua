@@ -35,6 +35,7 @@ function M.reset()
   M.secretName = false
   M.noAnimations = false -- the client fails to make animations
   M.surname = nil       -- Forever gives a surname where other clients give the realm
+  M.ctrl = false        -- the Ctrl key is held
   UNKNOWNOBJECT = "Unknown"
   M.locale = "enUS"
   M.chat, M.sounds, M.timers, M.tickers = {}, {}, {}, {}
@@ -51,6 +52,7 @@ function GetServerTime() if M.serverTime ~= nil then return M.serverTime end ret
 function time() return M.clock or M.server end
 function GetLocale() return M.locale end
 function InCombatLockdown() return M.combat end
+function IsControlKeyDown() return M.ctrl end
 function UnitName() if M.secretName then return M.secret(M.name) end return M.name, M.surname end
 function GetRealmName() return M.realm end
 function print(...)

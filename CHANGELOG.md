@@ -1,5 +1,7 @@
 **Mooncloth Forever 1.0.2**
 
+- The icon is hidden with Ctrl+right-click and moved with Ctrl+drag, so a stray click while
+  turning the camera neither hides nor moves it. A plain right-click says how to hide it.
 - `/mcf add` puts the character you are playing back on the list, if it knows Mooncloth.
 - A click on Mooncloth Forever in the addon list at the minimap also brings back a hidden icon.
 - `/mcf test` on a locked icon says how to move it. `/mcf sound on` plays the sound once, so you
