@@ -389,21 +389,69 @@ both("in the first minute after login the window and the spell saying none end n
   eq(icon().shown, false)
 end)
 
+both("a minute without a cooldown is not counted across a fight", function()
+  tailor(DAY)
+  M.login(root)
+  M.pass(65)
+  local saved = M.cd
+  M.cd = nil
+  M.fire("SPELL_UPDATE_COOLDOWN")
+  M.pass(2)
+  M.fire("PLAYER_REGEN_DISABLED")
+  M.combat = true
+  M.cd = saved
+  M.pass(70)
+  M.cd = nil
+  M.combat = false
+  M.fire("PLAYER_REGEN_ENABLED")
+  M.pass(10)
+  ok(entry().readyAt > M.server, "the minute ran through the fight")
+end)
+
+both("after the first minute the window ends a wait only when the spell has said none for a minute", function()
+  tailor(2 * DAY)
+  M.login(root)
+  M.pass(65)
+  prove(2 * DAY - 70)
+  M.cd = nil
+  M.open({ learned = true, cd = 0 })
+  for _ = 1, 5 do M.fire("TRADE_SKILL_LIST_UPDATE") M.pass(1) end
+  ok(entry().readyAt > M.server, "the window alone ended the wait")
+  M.pass(60)
+  M.fire("TRADE_SKILL_LIST_UPDATE")
+  M.pass(2)
+  eq(entry().readyAt, 0, "a real end of the cooldown is never taken")
+  M.close()
+end)
+
+both("the window's minute starts again while the spell still names the wait", function()
+  tailor(2 * DAY)
+  M.login(root)
+  M.pass(65)
+  prove(2 * DAY - 70)
+  M.open({ learned = true, cd = 0 })
+  M.pass(50)
+  M.cd = nil
+  M.pass(15)
+  ok(entry().readyAt > M.server, "the window's minute ran while the spell named the wait")
+  M.close()
+end)
+
 both("a cooldown that drops out for a moment and comes back ends nothing", function()
   tailor(DAY)
   M.login(root)
-  M.pass(15)
+  M.pass(65)
   local saved = M.cd
   M.cd = nil
   M.fire("SPELL_UPDATE_COOLDOWN")
   M.pass(2)
   M.cd = saved
   M.fire("SPELL_UPDATE_COOLDOWN")
-  M.pass(20)
+  M.pass(40)
   ok(entry().readyAt > M.server, "wait lost")
   M.cd = nil
   M.fire("SPELL_UPDATE_COOLDOWN")
-  M.pass(2)
+  M.pass(25)
   ok(entry().readyAt > M.server, "the earlier gap counted")
   eq(icon().shown, false)
   eq(#M.sounds, 0)
@@ -761,7 +809,9 @@ both("a window without a cooldown ends a stored wait only when it keeps saying s
   M.pass(1)
   eq(icon().shown, false, "one look is not enough")
   M.pass(3)
-  eq(icon().shown, true, "three looks in a row")
+  eq(icon().shown, false, "a few seconds of looks are enough")
+  M.pass(60)
+  eq(icon().shown, true, "a minute of looks in a row")
 end)
 
 both("a closed window or an unlearned recipe changes nothing", function()
@@ -1258,7 +1308,7 @@ test("another profession's window, or news without a window, ends no wait", func
   M.open({ learned = true })
   M.pass(1)
   M.fire("TRADE_SKILL_DATA_SOURCE_CHANGED")
-  M.pass(5)
+  M.pass(65)
   eq(icon().shown, true, "the own window is believed after it named the wait")
 end)
 
@@ -2002,7 +2052,7 @@ end)
 both("an empty answer, then no answer, then another empty one ends no wait", function()
   tailor(nil)
   M.login(root)
-  M.pass(15)
+  M.pass(65)
   craft(4 * DAY)
   M.pass(3)
   prove(4 * DAY - 3)
@@ -2013,10 +2063,10 @@ both("an empty answer, then no answer, then another empty one ends no wait", fun
   M.pass(1)
   M.secretCd = true
   M.fire("SPELL_UPDATE_COOLDOWN")
-  M.pass(8)
+  M.pass(50)
   M.secretCd = false
   M.fire("SPELL_UPDATE_COOLDOWN")
-  M.pass(1)
+  M.pass(15)
   eq(entry().readyAt, at, "wait ended")
 end)
 
