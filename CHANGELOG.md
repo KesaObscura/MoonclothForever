@@ -1,3 +1,8 @@
+**Mooncloth Forever 1.0.3**
+
+- Fixed: right after logging in on a tailor, Mooncloth could be announced as ready although its
+  cooldown was still running.
+
 **Mooncloth Forever 1.0.2**
 
 - The icon is hidden with Ctrl+right-click and moved with Ctrl+drag, so a stray click while

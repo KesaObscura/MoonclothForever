@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.0.2"
+ns.VERSION = "1.0.3"
 ns.BUILD = ("$Format:%h$"):match("^%x+$")
 ns.VERSION_TEXT = ns.VERSION .. (ns.BUILD and " (" .. ns.BUILD .. ")" or "")
 
@@ -15,6 +15,7 @@ local SHORT = 5                   -- a wait this short is left to the clock
 local WRAP = 2 ^ 32 / 1000
 local GRACE = 10                  -- seconds after login in which the spell book is not believed yet
 local CONFIRM = 3                 -- times in a row the open window must show no cooldown
+local CALM = 60                   -- seconds the game must keep saying "no cooldown" before a wait ends early
 local MIN_TIME = 1.6e9            -- a clock reading before 2020 is not believed
 local SIZE = 44
 local PREFIX = "|cffe6cc80Mooncloth Forever|r: "
@@ -29,6 +30,7 @@ local emptyAt          -- when the spell first named no cooldown against a store
 local bookNoAt         -- since when the spell book says the recipe is not known
 local winWait          -- the own Tailoring window named a wait in this session
 local emptyScans = 0   -- times in a row the open window showed the recipe without a cooldown
+local winEmptyAt = 0   -- when the window began to show no cooldown
 local limit = FALLBACK_CD + DAY  -- no wait can be longer than this
 local wasReady, primed = {}, false
 
@@ -226,14 +228,13 @@ local function SetReady(sure)
   Track().readyAt = 0
 end
 
--- may an empty answer end a stored wait: only after a wait was seen in this session, and when
--- the answer is still empty some seconds later
+-- may an empty answer end a stored wait: only after a wait was seen in this session, and when the
+-- answer is still empty a minute later (right after login the game may name none for a while)
 local function Sure(c)
   local now = Now()
   if not sawWait or not c or not now or c.readyAt <= now then emptyAt = nil return false end
   if not emptyAt then emptyAt = GetTime() return false end
-  if GetTime() - emptyAt < SHORT then return false end
-  return true
+  return GetTime() - emptyAt >= CALM
 end
 
 -- reads the recipe's cooldown of the character that is logged in
@@ -308,11 +309,15 @@ local function Scan()
     return
   end
   -- no cooldown shown: believed against a stored wait only after this window named a wait in
-  -- this session, when it keeps saying so, and when the spell itself says there is no wait
-  emptyScans = emptyScans + 1
+  -- this session, when it keeps saying so, and when the spell itself has said no wait for a minute
   local left = SpellLeft()
-  SetReady(winWait and emptyScans >= CONFIRM and left ~= nil and left <= SHORT)
-  if winWait and emptyScans < CONFIRM then scanDue = true end
+  if left and left > SHORT then emptyScans = 0 return end
+  emptyScans = emptyScans + 1
+  if emptyScans == 1 then winEmptyAt = GetTime() end
+  local calm = GetTime() - winEmptyAt >= CALM
+  SetReady(winWait and emptyScans >= CONFIRM and left ~= nil and calm)
+  local c, now = db.chars[me.key], Now()
+  if winWait and c and now and c.readyAt > now then scanDue = true end -- looked at again each second
 end
 
 -- the character just made Mooncloth
@@ -795,7 +800,7 @@ local function Tick()
     if me then dirty = true end
   end
   if scanDue then Scan() end
-  if emptyAt and GetTime() - emptyAt >= SHORT then dirty = true end
+  if emptyAt and GetTime() - emptyAt >= CALM then dirty = true end
   if bookNoAt and GetTime() - bookNoAt >= GRACE then dirty = true end
   if dirty then Refresh() end
   Update()
@@ -842,6 +847,7 @@ local function OnEvent(_, event, a, _, c)
     return
   elseif event == "PLAYER_REGEN_DISABLED" then
     inCombat = true
+    emptyAt, emptyScans = nil, 0 -- nothing is read in a fight: the minute without a cooldown starts again after it
     Update()
   elseif event == "PLAYER_REGEN_ENABLED" then
     inCombat = false
