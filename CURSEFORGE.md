@@ -23,9 +23,9 @@ Mooncloth Forever is a small Tailoring addon for WoW Forever. It watches the Moo
 - **An icon with the tailor's name**; "+1", "+2" when several tailors are ready
 - **Mooncloth timer per tailor:** type `/mcf`, or hover or click the icon while it shows, for "Ready" or the time left; hovering Mooncloth Forever in the addon list at the minimap shows it too
 - **Hides in combat** and returns after the fight (can be switched off)
-- **Right-click** hides it until the next login or reload; a tailor that becomes ready later shows it again
+- **Ctrl+right-click** hides it until the next login or reload; a tailor that becomes ready later shows it again, and so does a click on Mooncloth Forever in the addon list at the minimap
 - **Optional sound** when a tailor becomes ready while you play
-- **Drag, resize, lock**
+- **Ctrl+drag, resize, lock**
 - **9 languages:** English, Deutsch, Русский, Español, Français, Português, 한국어, 简体中文, 繁體中文
 - **In your language:** Mondstoff, Луноткань, Tela lunar, Étoffe lunaire, Tecido Lunar, 달빛 옷감, 月布
 - One small addon: no other addons needed, no settings window
@@ -34,7 +34,7 @@ Mooncloth Forever is a small Tailoring addon for WoW Forever. It watches the Moo
 |---|---|
 | ![The tailor makes Mooncloth and the icon goes out at once](https://raw.githubusercontent.com/KesaObscura/MoonclothForever/main/docs/images/mooncloth-made.gif) | ![The icon hides in a fight and comes back after it](https://raw.githubusercontent.com/KesaObscura/MoonclothForever/main/docs/gallery/04_hides_in_combat.png) |
 | **A timer for every tailor** | **Put it where you want** |
-| ![Hover the icon: Ready or the time each tailor still has to wait](https://raw.githubusercontent.com/KesaObscura/MoonclothForever/main/docs/gallery/02_mooncloth_timer.png) | ![Drag it, size it from 50 to 200 percent, lock it](https://raw.githubusercontent.com/KesaObscura/MoonclothForever/main/docs/gallery/05_move_and_size.png) |
+| ![Hover the icon: Ready or the time each tailor still has to wait](https://raw.githubusercontent.com/KesaObscura/MoonclothForever/main/docs/gallery/02_mooncloth_timer.png) | ![Ctrl+drag it, size it from 50 to 200 percent, lock it](https://raw.githubusercontent.com/KesaObscura/MoonclothForever/main/docs/gallery/05_move_and_size.png) |
 
 ## Commands (`/mcf` or `/mooncloth`)
 
@@ -44,10 +44,11 @@ Mooncloth Forever is a small Tailoring addon for WoW Forever. It watches the Moo
 - `/mcf lock` - lock or unlock the position
 - `/mcf combat` - hide in combat, on or off (default: on)
 - `/mcf sound` - sound when ready, on or off (default: off)
-- `/mcf hide` - hide the icon until the next login or reload (same as right-click)
+- `/mcf hide` - hide the icon until the next login or reload, or until another tailor is ready (same as Ctrl+right-click)
 - `/mcf show` - bring back a hidden icon
 - `/mcf reset` - default position and size
 - `/mcf forget Name Surname` - take a character off the list; it comes back when it makes Mooncloth again
+- `/mcf add` - put the character you are playing back on the list (it must know Mooncloth)
 - `/mcf help` - show the commands
 
 ## FAQ: Mooncloth cooldown in WoW Forever
@@ -58,8 +59,10 @@ Mooncloth Forever is a small Tailoring addon for WoW Forever. It watches the Moo
 - **Does it work in Classic Era, Anniversary or retail?** No. It is made for the WoW Forever client (1.60.1) only.
 - **Why is my tailor not in the list?** Log in on that tailor. If it is still missing, open its Tailoring window once.
 - **I installed it and see nothing.** That is right as long as no tailor is ready. `/mcf` shows what it knows, `/mcf test` shows the icon.
-- **Where did the icon go?** It hides during a fight (switch that off with `/mcf combat`) and after a right-click (`/mcf show` brings it back). It goes out for good when the Mooncloth is made.
-- **Does it work across two game accounts or two computers?** No. Each game account on each computer keeps its own list. A tailor that made its Mooncloth on the other computer still shows as ready here until you log in on that tailor here.
+- **Where did the icon go?** It hides during a fight (switch that off with `/mcf combat`) and after a Ctrl+right-click (`/mcf show` brings it back). It goes out for good when the Mooncloth is made.
+- **Does it work across two game accounts or two computers?** No. Each game account on each computer keeps its own list. A tailor that made its Mooncloth on the other computer still shows as ready here until you log in on that tailor here. With two game windows of the same account open, the list follows the one you close last.
+- **A tailor I deleted, renamed or moved is still listed.** `/mcf forget Name Surname` takes it off the list.
+- **I took a tailor off the list by mistake.** Log in on it and type `/mcf add`.
 - **Does it make the Mooncloth for me?** No. It only tells you which tailor is ready.
 
 ## Tested so far
