@@ -1,8 +1,8 @@
 **Mooncloth Forever 1.0.4**
 
-- `/mcf show` during a fight says that the icon comes back once the fight is over, when it hides in combat.
+- `/mcf show` during a fight now says that the icon appears once the fight is over (when hiding in combat is on).
 - `/mcf help` shows whether hiding in combat and the sound are on or off by default.
-- The icon's tooltip says what a click lists, in the same words as the addon list at the minimap.
+- The icon's tooltip now says that a click lists your tailors in chat.
 
 **Mooncloth Forever 1.0.3**
 
