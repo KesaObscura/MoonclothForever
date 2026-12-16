@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.0.2"
+ns.VERSION = "1.0.3"
 ns.BUILD = ("$Format:%h$"):match("^%x+$")
 ns.VERSION_TEXT = ns.VERSION .. (ns.BUILD and " (" .. ns.BUILD .. ")" or "")
 
@@ -15,6 +15,7 @@ local SHORT = 5                   -- a wait this short is left to the clock
 local WRAP = 2 ^ 32 / 1000
 local GRACE = 10                  -- seconds after login in which the spell book is not believed yet
 local CONFIRM = 3                 -- times in a row the open window must show no cooldown
+local CALM = 60                   -- seconds the game must keep saying "no cooldown" to end a wait; none after login
 local MIN_TIME = 1.6e9            -- a clock reading before 2020 is not believed
 local SIZE = 44
 local PREFIX = "|cffe6cc80Mooncloth Forever|r: "
@@ -226,14 +227,16 @@ local function SetReady(sure)
   Track().readyAt = 0
 end
 
--- may an empty answer end a stored wait: only after a wait was seen in this session, and when
--- the answer is still empty some seconds later
+-- right after login the game may name no cooldown for a while although one runs
+local function Settled() return loginAt ~= nil and GetTime() - loginAt >= CALM end
+
+-- may an empty answer end a stored wait: only after a wait was seen in this session, not in the
+-- first minute after login, and when the answer is still empty a minute later
 local function Sure(c)
   local now = Now()
   if not sawWait or not c or not now or c.readyAt <= now then emptyAt = nil return false end
   if not emptyAt then emptyAt = GetTime() return false end
-  if GetTime() - emptyAt < SHORT then return false end
-  return true
+  return GetTime() - emptyAt >= CALM and Settled()
 end
 
 -- reads the recipe's cooldown of the character that is logged in
@@ -311,7 +314,7 @@ local function Scan()
   -- this session, when it keeps saying so, and when the spell itself says there is no wait
   emptyScans = emptyScans + 1
   local left = SpellLeft()
-  SetReady(winWait and emptyScans >= CONFIRM and left ~= nil and left <= SHORT)
+  SetReady(winWait and emptyScans >= CONFIRM and left ~= nil and left <= SHORT and Settled())
   if winWait and emptyScans < CONFIRM then scanDue = true end
 end
 
@@ -795,7 +798,7 @@ local function Tick()
     if me then dirty = true end
   end
   if scanDue then Scan() end
-  if emptyAt and GetTime() - emptyAt >= SHORT then dirty = true end
+  if emptyAt and GetTime() - emptyAt >= CALM and Settled() then dirty = true end
   if bookNoAt and GetTime() - bookNoAt >= GRACE then dirty = true end
   if dirty then Refresh() end
   Update()

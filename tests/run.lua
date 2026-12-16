@@ -347,16 +347,46 @@ end)
 both("a stored wait ends early only when the game named it in this session and then drops it", function()
   tailor(DAY)
   M.login(root)
-  M.pass(15)
+  M.pass(65)
   M.cd = nil            -- the cooldown was reset while playing
   M.fire("SPELL_UPDATE_COOLDOWN")
   M.pass(1)
   M.fire("SPELL_UPDATE_COOLDOWN")
   M.pass(1)
   ok(entry().readyAt > 0, "empty answers in a row are not enough")
-  M.pass(8)
+  M.pass(50)
+  ok(entry().readyAt > 0, "less than a minute of empty answers is enough")
+  M.pass(10)
   eq(entry().readyAt, 0)
   eq(icon().shown, true)
+end)
+
+both("at login the game names the wait, then none for a while, then the wait again: nothing is announced", function()
+  tailor(2 * DAY)
+  M.login(root)
+  M.pass(1)
+  local at, saved = entry().readyAt, M.cd
+  M.cd = nil
+  for _ = 1, 3 do M.fire("SPELL_UPDATE_COOLDOWN") M.pass(3) end
+  M.cd = saved
+  M.fire("SPELL_UPDATE_COOLDOWN")
+  M.pass(15)
+  ok(not M.said(string.format(M.ns.L.nowReady, ME())), "false ready: " .. table.concat(M.chat, " / "))
+  near(entry().readyAt, at, 2, "wait ended")
+  eq(icon().shown, false)
+end)
+
+both("in the first minute after login the window and the spell saying none end no wait", function()
+  tailor(2 * DAY)
+  M.login(root)
+  M.pass(1)
+  prove(2 * DAY - 3)
+  M.cd = nil
+  M.open({ learned = true, cd = 0 })
+  for _ = 1, 5 do M.fire("TRADE_SKILL_LIST_UPDATE") M.pass(1) end
+  M.close()
+  ok(entry().readyAt > M.server, "wait ended at login")
+  eq(icon().shown, false)
 end)
 
 both("a cooldown that drops out for a moment and comes back ends nothing", function()
@@ -665,7 +695,7 @@ test("events long after login are still read", function()
   M.cd = nil
   M.combat = false
   M.fire("PLAYER_REGEN_ENABLED")
-  M.pass(8)
+  M.pass(70)
   eq(icon().shown, true, "after the fight")
 end)
 
@@ -716,7 +746,7 @@ both("a window without a cooldown ends a stored wait only when it keeps saying s
   M.name = "Tailor"
   stored(ME(), M.server + DAY)
   M.login(root)
-  M.pass(15)
+  M.pass(65)
   M.open({ learned = true })          -- the cooldown is not there yet
   M.pass(1)
   eq(icon().shown, false, "believed at the first look")
@@ -1207,8 +1237,8 @@ test("another profession's window, or news without a window, ends no wait", func
   M.name = "Tailor"
   stored("Tailor", M.server + DAY)
   M.login(root)
-  M.pass(15)
-  M.open({ learned = true, cd = DAY - 15 })   -- the Tailoring window names the wait
+  M.pass(65)
+  M.open({ learned = true, cd = DAY - 65 })   -- the Tailoring window names the wait
   M.pass(2)
   M.close()
   M.open({ learned = true, profession = 333 })
