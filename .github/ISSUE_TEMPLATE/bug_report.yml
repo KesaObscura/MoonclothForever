@@ -1,0 +1,41 @@
+name: Something does not work
+description: A tailor is missing, a time looks wrong, or the icon does not show when it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time! A few lines are enough.
+  - type: input
+    id: version
+    attributes:
+      label: Addon version
+      description: Hover the icon (or show it with /mcf test); the version is at the top of the tooltip.
+      placeholder: v1.0.4
+    validations:
+      required: true
+  - type: textarea
+    id: mcf
+    attributes:
+      label: What /mcf lists
+      description: Type /mcf and copy the lines, or add a screenshot of the chat.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected instead
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Game language
+      placeholder: English, Deutsch, Русский, ...
+  - type: dropdown
+    id: setup
+    attributes:
+      label: How do you play?
+      options:
+        - One game account on one computer
+        - Two game accounts or two computers
+        - Two game windows at the same time

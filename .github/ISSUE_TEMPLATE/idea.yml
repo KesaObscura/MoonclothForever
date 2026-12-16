@@ -1,0 +1,10 @@
+name: Idea or better wording
+description: Something you would like, or a text that reads oddly in your language.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea, or the text and the better words
+    validations:
+      required: true
