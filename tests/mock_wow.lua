@@ -38,8 +38,12 @@ function M.reset()
   UNKNOWNOBJECT = "Unknown"
   M.locale = "enUS"
   M.chat, M.sounds, M.timers, M.tickers = {}, {}, {}, {}
+  M.channels = {}       -- the sound channel of each sound played
+  M.tickEvery = {}      -- the interval of each ticker
   M.errors = 0          -- lines in which the addon told of an error
   M.frames, M.tooltip, M.tipOwner, M.asked = {}, {}, nil, nil
+  M.tipColor = {}       -- tooltip text -> { r, g, b } of its right side (a single line: of itself)
+  M.badPoint, M.unwrapped = nil, nil -- set by single tests; never carried into the next one
 end
 
 function GetTime() return M.uptime + 0.37 end
@@ -67,12 +71,12 @@ function M.toldError(line)
   end
   return false
 end
-function PlaySound(id) M.sounds[#M.sounds + 1] = id end
+function PlaySound(id, channel) M.sounds[#M.sounds + 1] = id M.channels[#M.sounds] = channel end
 SOUNDKIT = { READY_CHECK = 8960, ALARM_CLOCK_WARNING_2 = 12867 }
 SlashCmdList = {}
 C_Timer = {
   After = function(sec, f) M.timers[#M.timers + 1] = { at = M.server + sec, f = f } end,
-  NewTicker = function(_, f) M.tickers[#M.tickers + 1] = f end,
+  NewTicker = function(sec, f) M.tickers[#M.tickers + 1] = f M.tickEvery[#M.tickers] = sec end,
 }
 C_Item = { GetItemIconByID = function(id) return id == 14342 and 132895 or nil end }
 -- compares without regard to case, also for the Cyrillic letters the tests use
@@ -104,7 +108,7 @@ local function install()
     GetRecipeInfo = function(id) if M.raising then error("blocked") end if id == 18560 and (w or M.learnedAnywhere) then return { learned = learned() } end end,
     GetRecipeCooldown = function(id)
       if M.raising then error("blocked") end
-      if M.secretCd then return M.secret(0) end
+      if M.secretCd or M.combat then return M.secret(0) end
       if id == 18560 and w then return w.cd end
     end,
     IsTradeSkillReady = function() return not w or w.ready ~= false end,
@@ -129,13 +133,15 @@ local function setPoint(self, point, rel, relPoint, x, y)
     if type(v) ~= "number" or v ~= v then error("SetPoint: bad offset", 2) end
   end
   self.point = { point, rel, relPoint, x, y }
+  self.points = self.points or {}
+  self.points[point] = { rel, relPoint, x or 0, y or 0 }
 end
 local REGION = {
   Show = function(self) if not self.shown then self.shown = true if self.scripts.OnShow then self.scripts.OnShow(self) end end end,
   Hide = function(self) if self.shown then self.shown = false if self.scripts.OnHide then self.scripts.OnHide(self) end end end,
   IsShown = function(self) return self.shown end,
   SetPoint = setPoint, SetAllPoints = nop, SetSize = nop,
-  ClearAllPoints = function(self) self.point = nil end,
+  ClearAllPoints = function(self) self.point, self.points = nil, nil end,
   GetCenter = function(self) if self.center then return self.center[1], self.center[2] end end,
 }
 local METHODS = {
@@ -148,22 +154,25 @@ local METHODS = {
     RegisterUnitEvent = function(self, e, unit) if M.oldClient then return false end self.events[e] = unit return true end,
     SetScale = function(self, s) if type(s) ~= "number" or s <= 0 then error("SetScale: bad scale") end self.scale = s end,
     GetScale = function(self) return self.scale or 1 end,
-    SetFrameStrata = nop, SetClampedToScreen = nop, SetMovable = nop, EnableMouse = nop,
+    SetFrameStrata = function(self, s) self.strata = s end,
+    SetClampedToScreen = function(self, c) self.clamped = c end, SetMovable = nop, EnableMouse = nop,
     RegisterForDrag = nop,
     RegisterForClicks = function(self, ...) self.clicks = { ... } end,
     StartMoving = function(self) self.moving = true end,
     StopMovingOrSizing = function(self) self.moving = false end,
   },
   Texture = { SetColorTexture = function(self, r, g, b, a) self.color = { r, g, b, a } end,
-SetTexCoord = nop, SetBlendMode = nop, SetVertexColor = nop, SetAlpha = nop,
+    SetTexCoord = nop, SetVertexColor = nop,
+    SetBlendMode = function(self, m) self.blend = m end, SetAlpha = function(self, a) self.alpha = a end,
     SetTexture = function(self, t) self.texture = t end },
   FontString = { SetFontObject = nop, SetWidth = nop, SetWordWrap = nop,
     SetText = function(self, t) self.text = t end, GetText = function(self) return self.text end },
-  AnimationGroup = { SetLooping = nop,
+  AnimationGroup = { SetLooping = function(self, l) self.looping = l end,
     SetScript = function(self, k, f) self.scripts[k] = f end,
     Play = function(self) self.playing = true self.played = (self.played or 0) + 1 end,
     Stop = function(self) self.playing = false end },
-  Animation = { SetFromAlpha = nop, SetToAlpha = nop, SetDuration = nop },
+  Animation = { SetFromAlpha = function(self, a) self.from = a end, SetToAlpha = function(self, a) self.to = a end,
+    SetDuration = function(self, d) self.duration = d end },
 }
 METHODS.Button = METHODS.Frame
 local function widget(kind, name)
@@ -197,8 +206,15 @@ UIParent = widget("Frame", "UIParent")
 GameFontNormalOutline = {}
 GameTooltip = {
   SetOwner = function(_, owner) M.tooltip, M.tipOwner = {}, owner end,
-  AddLine = function(_, t, _, _, _, wrap) M.tooltip[#M.tooltip + 1] = t if not wrap and #t > 40 then M.unwrapped = t end end,
-  AddDoubleLine = function(_, a, b) M.tooltip[#M.tooltip + 1] = a .. " | " .. b end,
+  AddLine = function(_, t, r, g, b, wrap)
+    M.tooltip[#M.tooltip + 1] = t
+    M.tipColor[t] = { r, g, b }
+    if not wrap and #t > 40 then M.unwrapped = t end
+  end,
+  AddDoubleLine = function(_, a, b, _, _, _, r, g, bl)
+    M.tooltip[#M.tooltip + 1] = a .. " | " .. b
+    M.tipColor[a] = { r, g, bl }
+  end,
   Show = nop,
   ClearLines = function() M.tooltip = {} end,
   Hide = function() M.tipOwner = nil end,

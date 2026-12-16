@@ -105,7 +105,7 @@ local function InitDB()
       db.chars[key] = nil
     else
       if not Num(c.readyAt) then c.readyAt = 0 end
-      if type(c.name) ~= "string" then c.name = nil end
+      if type(c.name) ~= "string" or c.name == "" then c.name = nil end
       if type(c.realm) ~= "string" then c.realm = nil end
       c.ignored, c.gone, c.book = c.ignored == true or nil, c.gone == true or nil, c.book == true or nil
     end
@@ -324,7 +324,7 @@ local function Crafted()
 end
 
 local function ShowName(c, key)
-  local name = c.name or key:match("^(.-)%-") or key
+  local name = c.name or key:match("^(.+)%-") or key
   if c.realm and c.realm ~= "" and not (me and c.realm == me.realm) then name = name .. "-" .. c.realm end
   return (name:gsub("|", "||"))
 end
@@ -657,7 +657,7 @@ local function Forget(text)
   if c then
     c.ignored = true
     wasReady[key] = nil
-    Say(format(L.forgotMe, c.name or key))
+    Say(format(L.forgotMe, ((c.name or key):gsub("|", "||"))))
   else
     Say(format(many and L.forgetMany or L.forgetNone, (text:gsub("|", "||"))))
     PrintList()
