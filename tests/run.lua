@@ -1045,7 +1045,7 @@ both("forget needs a name; this character stays away until it makes Mooncloth ag
   M.pass(5)
   eq(icon().shown, false, "came back by itself")
   M.slash("")
-  ok(M.said("Forgotten characters come back"), "listed")
+  ok(M.said("taken off the list come back"), "listed")
   craft(7200)
   M.pass(3)
   M.jump(7300)
@@ -1624,15 +1624,15 @@ test("an empty list says when forgotten characters come back", function()
   M.slash("forget Tailor")
   M.chat = {}
   M.slash("")
-  ok(M.said("Forgotten characters come back") and M.said("/mcf add") and M.said("log in on it"), table.concat(M.chat, "\n"))
+  ok(M.said("taken off the list come back") and M.said("/mcf add") and M.said("log in on it"), table.concat(M.chat, "\n"))
   ok(not M.said("No tailor with Mooncloth seen yet"), "says no tailor was seen while one was")
   stored("Other", M.server + DAY)
   M.chat = {}
   M.slash("")
-  ok(not M.said("Forgotten characters"), "said beside a list")
+  ok(not M.said("taken off the list come back"), "said beside a list")
   MoonclothForeverDB.chars["Other-Realm"] = nil
   MoonclothForever_OnCompartmentEnter(nil, UIParent)
-  ok(table.concat(M.tooltip, "\n"):find("Forgotten characters come back", 1, true), "tooltip")
+  ok(table.concat(M.tooltip, "\n"):find("taken off the list come back", 1, true), "tooltip")
 end)
 
 test("a tailor on cooldown keeps its wait when no clock answers since login", function()
@@ -1763,10 +1763,16 @@ both("add puts only a character that knows Mooncloth back, and says so", functio
   eq(entry("Alt"), nil, "an alt was added")
   M.chat = {}
   M.slash("add Tailor")
-  ok(M.said("Log in on Tailor and type /mcf add there"), table.concat(M.chat, "\n"))
+  ok(M.said("Log in on Tailor") and M.said("type /mcf add there"), table.concat(M.chat, "\n"))
   M.chat = {}
   M.slash("add alt")
   ok(M.said("Only a character that has learned Mooncloth"), "own name not taken as this character")
+  M.chat = {}
+  M.slash("add " .. KEY("Alt"))
+  ok(M.said("Only a character that has learned Mooncloth"), "own name with the realm")
+  M.chat = {}
+  M.slash("add help")
+  ok(M.said("No character named help") and not M.said("Log in on help"), table.concat(M.chat, "\n"))
 end)
 
 both("add takes the wait the game names", function()
@@ -2448,14 +2454,13 @@ test("add after a fight moves a forgotten old entry instead of making a second o
   ok(c and not c.ignored and c.readyAt > M.server, "not moved with its wait")
 end)
 
-test("an old entry moves when only the recipe list knows Mooncloth, and is not listed twice", function()
+test("an old entry stays when the spell book says no, and the tailor is not listed twice", function()
   stored("Tailor", M.server + DAY)
-  M.name, M.surname, M.book, M.learnedAnywhere = "Tailor", "Needle", false, true
+  M.name, M.surname, M.book, M.learnedAnywhere = "Tailor", "Other", false, true
   M.login(root)
   M.pass(15)
-  eq(MoonclothForeverDB.chars["Tailor-Realm"], nil, "old entry left behind")
-  local c = MoonclothForeverDB.chars["Tailor Needle-Realm"]
-  ok(c and c.readyAt > M.server, "the wait was lost: a new entry shows Ready")
+  ok(MoonclothForeverDB.chars["Tailor-Realm"], "taken over against the spell book")
+  eq(MoonclothForeverDB.chars["Tailor Other-Realm"], nil, "listed twice")
 end)
 
 test("forget prints a saved name with chat codes as plain text", function()

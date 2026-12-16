@@ -49,7 +49,7 @@ T.enUS = {
   tipForget = "A tailor that is gone: /mcf forget Name Surname",
   helpHide = "/mcf hide - hide the icon until the next login or reload, or until another tailor is ready",
   gone = "%s no longer knows Mooncloth and is hidden from the list until this character knows it again.",
-  tipEmpty = "No tailor is listed. Forgotten characters come back when they make Mooncloth again, or with /mcf add on that character; another tailor appears once you log in on it.",
+  tipEmpty = "No tailor is listed. Characters taken off the list come back when they make Mooncloth again, or with /mcf add on that character; another tailor appears once you log in on it.",
   testLocked = "Test: the icon is shown. It is locked: type /mcf lock to move it. Type /mcf test again to end the test.",
   noIcon = "The icon could not be made. Please report it on GitHub or CurseForge.",
   addAlready = "%s is already on the list.",
@@ -107,7 +107,7 @@ T.deDE = {
   tipForget = "Ein Schneider, den es nicht mehr gibt: /mcf forget Vorname Nachname",
   helpHide = "/mcf hide - das Symbol bis zum nächsten Login oder Neuladen ausblenden, oder bis ein weiterer Schneider bereit ist",
   gone = "%s kann keinen Mondstoff mehr herstellen und wird in der Liste nicht mehr angezeigt, bis der Charakter es wieder kann.",
-  tipEmpty = "Kein Schneider in der Liste. Vergessene Charaktere kommen zurück, sobald sie wieder Mondstoff herstellen, oder mit /mcf add auf diesem Charakter; ein weiterer Schneider erscheint, sobald du dich mit ihm einloggst.",
+  tipEmpty = "Kein Schneider in der Liste. Aus der Liste genommene Charaktere kommen zurück, sobald sie wieder Mondstoff herstellen, oder mit /mcf add auf diesem Charakter; ein weiterer Schneider erscheint, sobald du dich mit ihm einloggst.",
   testLocked = "Test: Das Symbol wird angezeigt. Es ist fixiert: Gib /mcf lock ein, um es zu verschieben. Gib noch einmal /mcf test ein, um den Test zu beenden.",
   noIcon = "Das Symbol konnte nicht erstellt werden. Bitte melde das auf GitHub oder CurseForge.",
   addAlready = "%s steht schon in der Liste.",
@@ -116,7 +116,7 @@ T.deDE = {
   helpAdd = "/mcf add - diesen Charakter wieder in die Liste nehmen (er muss Mondstoff herstellen können)",
   seeTest = "/mcf test zeigt das Symbol.",
   addOther = "Logge dich mit %s ein und gib dort /mcf add ein.",
-  addLater = "Gerade nicht möglich: Gib /mcf add gleich noch einmal ein, außerhalb des Kampfes.",
+  addLater = "Gerade nicht möglich: Gib /mcf add gleich außerhalb des Kampfes noch einmal ein.",
 }
 
 T.ruRU = {
@@ -223,7 +223,7 @@ T.esES = {
   tipForget = "Un sastre que ya no existe: /mcf forget Nombre Apellido",
   helpHide = "/mcf hide - ocultar el icono hasta el próximo inicio de sesión o recarga, o hasta que otro sastre esté listo",
   gone = "%s ya no sabe hacer tela lunar y no aparecerá en la lista hasta que vuelva a aprenderla.",
-  tipEmpty = "No hay sastres en la lista. Los personajes olvidados regresarán cuando vuelvan a fabricar tela lunar o con /mcf add en ese personaje; otro sastre aparecerá cuando entres con él.",
+  tipEmpty = "No hay sastres en la lista. Los personajes quitados de la lista regresarán cuando vuelvan a fabricar tela lunar o con /mcf add en ese personaje; otro sastre aparecerá cuando entres con él.",
   testLocked = "Prueba: el icono se muestra. Está bloqueado: escribe /mcf lock para moverlo. Escribe /mcf test otra vez para terminar la prueba.",
   noIcon = "No se pudo crear el icono. Por favor, infórmalo en GitHub o CurseForge.",
   addAlready = "%s ya está en la lista.",
@@ -281,7 +281,7 @@ T.frFR = {
   tipForget = "Un tailleur qui n'existe plus : /mcf forget Prénom Nom",
   helpHide = "/mcf hide - masquer l'icône jusqu'à la prochaine connexion ou au prochain rechargement, ou jusqu'à ce qu'un autre tailleur soit disponible",
   gone = "Le personnage %s ne sait plus faire d'étoffe lunaire et n'apparaît plus dans la liste jusqu'à ce qu'il sache de nouveau en faire.",
-  tipEmpty = "Aucun tailleur dans la liste. Les personnages oubliés reviendront dès qu'ils fabriqueront de nouveau de l'étoffe lunaire, ou avec /mcf add sur ce personnage ; un autre tailleur apparaîtra dès que tu te connecteras avec lui.",
+  tipEmpty = "Aucun tailleur dans la liste. Les personnages retirés de la liste reviendront dès qu'ils fabriqueront de nouveau de l'étoffe lunaire, ou avec /mcf add sur ce personnage ; un autre tailleur apparaîtra dès que tu te connecteras avec lui.",
   testLocked = "Test : l'icône est affichée. Elle est verrouillée : tape /mcf lock pour la déplacer. Tape /mcf test encore une fois pour terminer le test.",
   noIcon = "L'icône n'a pas pu être créée. Merci de le signaler sur GitHub ou CurseForge.",
   addAlready = "Le personnage %s est déjà dans la liste.",
@@ -289,7 +289,7 @@ T.frFR = {
   added = "Le personnage %s est de nouveau dans la liste.",
   helpAdd = "/mcf add - remettre ce personnage dans la liste (il doit savoir faire l'étoffe lunaire)",
   seeTest = "/mcf test affiche l'icône.",
-  addOther = "Connecte-toi avec %s et tape /mcf add là-bas.",
+  addOther = "Connecte-toi avec %s et tape /mcf add sur ce personnage.",
   addLater = "Pas maintenant : retape /mcf add dans un instant, hors combat.",
 }
 
@@ -339,7 +339,7 @@ T.ptBR = {
   tipForget = "Um alfaiate que não existe mais: /mcf forget Nome Sobrenome",
   helpHide = "/mcf hide - ocultar o ícone até o próximo login ou recarregamento da interface, ou até outro alfaiate ficar pronto",
   gone = "O personagem %s não sabe mais fazer Tecido Lunar e fica fora da lista até saber fazer de novo.",
-  tipEmpty = "Nenhum alfaiate na lista. Personagens esquecidos voltam quando fizerem Tecido Lunar de novo, ou com /mcf add nesse personagem; outro alfaiate aparece quando você entrar com ele.",
+  tipEmpty = "Nenhum alfaiate na lista. Personagens tirados da lista voltam quando fizerem Tecido Lunar de novo, ou com /mcf add nesse personagem; outro alfaiate aparece quando você entrar com ele.",
   testLocked = "Teste: o ícone está sendo mostrado. Ele está travado: digite /mcf lock para movê-lo. Digite /mcf test de novo para encerrar o teste.",
   noIcon = "Não foi possível criar o ícone. Por favor, informe no GitHub ou no CurseForge.",
   addAlready = "O personagem %s já está na lista.",
@@ -463,7 +463,7 @@ T.zhCN = {
   added = "%s 已回到列表中。",
   helpAdd = "/mcf add - 把这个角色放回列表（需要会做月布）",
   seeTest = "/mcf test 可以显示图标。",
-  addOther = "请登录 %s，然后在该角色上输入 /mcf add。",
+  addOther = "请用 %s 登录，然后在该角色上输入 /mcf add。",
   addLater = "现在不行：请稍后在非战斗状态下再输入一次 /mcf add。",
 }
 
@@ -521,7 +521,7 @@ T.zhTW = {
   added = "%s 已回到清單中。",
   helpAdd = "/mcf add - 把這個角色放回清單（需要會做月布）",
   seeTest = "/mcf test 可以顯示圖示。",
-  addOther = "請登入 %s，然後在該角色上輸入 /mcf add。",
+  addOther = "請用 %s 登入，然後在該角色上輸入 /mcf add。",
   addLater = "現在不行：請稍後在非戰鬥狀態下再輸入一次 /mcf add。",
 }
 

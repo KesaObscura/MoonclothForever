@@ -244,7 +244,9 @@ local function Refresh()
   local left = SpellLeft()
   if not left then emptyAt = nil return end -- an empty answer counts only next to another one
   local book = InBook()
-  local known = book == true or (left == 0 and Learned())
+  -- the recipe list counts only while the spell book does not say no: it may still show a window
+  -- that was somebody else's
+  local known = book == true or (book == nil and left == 0 and Learned())
   if left > 0 or known then Adopt() end
   local c = db.chars[me.key]
   if book ~= false then bookNoAt = nil end
@@ -668,9 +670,18 @@ end
 -- this character back on the list: only when the game says it knows the recipe
 local function Add(text)
   if not me or Fighting() then Say(L.addLater) return end -- the game names the recipe only then
-  if text ~= "" and not (Same(me.name, text) or Same(me.name:match("^(%S+)") or "", text)) then
-    Say(format(L.addOther, (text:gsub("|", "||"))))
-    return
+  if text ~= "" then
+    local typed = text:gsub("%s", "")
+    local mine = Same(me.name, text) or Same(me.key, text) or Same(me.key, typed)
+      or Same(me.name:gsub("%s", ""), typed) or Same(me.name:match("^(%S+)") or "", text)
+    if not mine then
+      -- another character: named as listed when it is known, else the name is not known here
+      local key = Find(text)
+      local c = key and db.chars[key]
+      if c then Say(format(L.addOther, ShowName(c, key)))
+      else Say(format(L.forgetNone, (text:gsub("|", "||")))) end
+      return
+    end
   end
   local c = db.chars[me.key]
   if c and not c.ignored and not c.gone then Say(format(L.addAlready, c.name or me.name)) return end
