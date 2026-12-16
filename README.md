@@ -34,7 +34,8 @@ settings window.
 - **Out of the way in combat.** The icon hides when a fight starts and returns after it
   (can be switched off).
 - **Hide for now.** Right-click hides the icon until the next login or reload. A tailor that
-  becomes ready later shows it again.
+  becomes ready later shows it again, and so does a click on Mooncloth Forever in the addon list
+  at the minimap.
 - **Sound** when a tailor becomes ready while you play (off by default).
 - **Move, resize, lock.** Drag it anywhere.
 - English, Deutsch, Русский, Español, Français, Português, 한국어, 简体中文, 繁體中文
@@ -61,10 +62,11 @@ type `/mcf`: each tailor is listed with "Ready" or the time left.
 | `/mcf lock` | Lock or unlock the position |
 | `/mcf combat` | Hide in combat, on or off (default: on) |
 | `/mcf sound` | Sound when a tailor becomes ready, on or off (default: off) |
-| `/mcf hide` | Hide the icon until the next login or reload (same as right-click) |
+| `/mcf hide` | Hide the icon until the next login or reload, or until another tailor is ready (same as right-click) |
 | `/mcf show` | Bring back a hidden icon |
 | `/mcf reset` | Default position and size |
 | `/mcf forget Name Surname` | Take a character off the list. It comes back when it makes Mooncloth again |
+| `/mcf add` | Put the character you are playing back on the list (it must know Mooncloth) |
 | `/mcf help` | Show the commands |
 
 `lock`, `combat` and `sound` also take `on` or `off`, for example `/mcf sound on`.
@@ -86,6 +88,7 @@ type `/mcf`: each tailor is listed with "Ready" or the time left.
   Mooncloth on the other computer still shows as ready here until you log in on that tailor here.
   With two game windows of the same account open, the list follows the one you close last.
 - **A tailor I deleted, renamed or moved is still listed.** `/mcf forget Name Surname` takes it off the list.
+- **I took a tailor off the list by mistake.** Log in on it and type `/mcf add`.
 - **A tailor shows a wrong time.** Log in on it: the time is read again at every login.
 
 ## More Forever addons

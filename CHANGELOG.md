@@ -1,3 +1,19 @@
+**Mooncloth Forever 1.0.2**
+
+- `/mcf add` puts the character you are playing back on the list, if it knows Mooncloth.
+- A click on Mooncloth Forever in the addon list at the minimap also brings back a hidden icon.
+- `/mcf test` on a locked icon says how to move it. `/mcf test` and `/mcf sound on` play the
+  sound once, so you can hear how loud it is.
+- With several tailors ready, the icon names the first one by first name, so "+1" stays in view.
+- An empty list after `/mcf forget` no longer says that no tailor was seen.
+- A tailor saved by an older version is taken over only by the character that really knows
+  Mooncloth, not by another character with the same first name.
+- The icon no longer comes up a moment before the game lets you make the Mooncloth.
+- `/mcf scale` with a wrong number no longer reads like a change; `/mcf show` says the icon is
+  back only when it was hidden; size and reset say how to see a hidden icon.
+- Help and hints say that a hidden icon also comes back when another tailor is ready.
+- Text fixes in French, Spanish, Portuguese, Russian, Korean and Chinese.
+
 **Mooncloth Forever 1.0.1**
 
 - A wrong time from the game at login no longer cuts the waits short and no longer shows every

@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.0.1"
+ns.VERSION = "1.0.2"
 ns.BUILD = ("$Format:%h$"):match("^%x+$")
 ns.VERSION_TEXT = ns.VERSION .. (ns.BUILD and " (" .. ns.BUILD .. ")" or "")
 
@@ -101,12 +101,13 @@ local function InitDB()
   if not Num(db.scale) or db.scale < 0.5 or db.scale > 2 then db.scale = 1 end
   if type(db.chars) ~= "table" then db.chars = {} end
   for key, c in pairs(db.chars) do
-    if type(key) ~= "string" or type(c) ~= "table" then
+    if type(key) ~= "string" or key == "" or type(c) ~= "table" then
       db.chars[key] = nil
     else
       if not Num(c.readyAt) then c.readyAt = 0 end
       if type(c.name) ~= "string" then c.name = nil end
       if type(c.realm) ~= "string" then c.realm = nil end
+      c.ignored, c.gone, c.book = c.ignored == true or nil, c.gone == true or nil, c.book == true or nil
     end
   end
   local p = db.pos
@@ -116,7 +117,8 @@ local function InitDB()
   end
 end
 
--- "Name Surname-Realm" of the character that is logged in; an entry under the first name alone moves to it
+-- "Name Surname-Realm" of the character that is logged in. `me.old`: keys an older version may
+-- have saved it under (first name alone; no realm)
 local function ReadMe()
   if not UnitName then return end
   local ok, name, surname = pcall(UnitName, "player")
@@ -127,12 +129,23 @@ local function ReadMe()
   realm = realm:gsub("[%s%-]", "") -- may stay empty: this game names no realm
   local full = name
   if type(surname) == "string" and not IsSecret(surname) and surname ~= "" then full = name .. " " .. surname end
-  me = { key = full .. "-" .. realm, name = full, realm = realm }
-  local before = name .. "-" .. realm
-  if db and full ~= name and db.chars[before] and not db.chars[me.key] then
-    db.chars[me.key], db.chars[before] = db.chars[before], nil
-    db.chars[me.key].name = full
-    wasReady[me.key], wasReady[before] = wasReady[before], nil
+  me = { key = full .. "-" .. realm, name = full, realm = realm, old = {} }
+  if full ~= name then me.old[#me.old + 1] = name .. "-" .. realm end
+  if realm ~= "" then me.old[#me.old + 1] = full .. "-" end
+end
+
+-- an entry under an older key moves to this character, once the game says it knows the recipe:
+-- another character with the same first name does not take it over
+local function Adopt()
+  if not me or db.chars[me.key] then return end
+  for _, before in ipairs(me.old) do
+    local c = db.chars[before]
+    if c then
+      db.chars[me.key], db.chars[before] = c, nil
+      c.name, c.realm = me.name, me.realm
+      wasReady[me.key], wasReady[before] = wasReady[before], nil
+      return
+    end
   end
 end
 
@@ -201,7 +214,7 @@ local function SetWait(left)
   local now = Now()
   if not now then return end
   local c = Track()
-  if c then c.readyAt = now + floor(left + 0.5) end
+  if c then c.readyAt = now + ceil(left) + 1 end -- a second late rather than early
 end
 
 -- the game names no cooldown for this character. A stored wait ends only when `sure`
@@ -229,9 +242,10 @@ local function Refresh()
   if Fighting() then return end -- stays due until the fight is over
   dirty = false
   local left = SpellLeft()
-  if not left then return end
-  local c = db.chars[me.key]
+  if not left then emptyAt = nil return end -- an empty answer counts only next to another one
   local book = InBook()
+  if left > 0 or book == true then Adopt() end
+  local c = db.chars[me.key]
   if book ~= false then bookNoAt = nil end
   if c and c.gone and (book == true or left > 0) then c.gone = nil end
   if left > 0 then
@@ -281,6 +295,7 @@ local function Scan()
   if OtherProfession(T) then emptyScans = 0 return end
   local info = Call(T.GetRecipeInfo, SPELL)
   if type(info) ~= "table" or info.learned ~= true then emptyScans = 0 return end
+  Adopt()
   local read, cd = pcall(T.GetRecipeCooldown, SPELL)
   if not read or IsSecret(cd) then return end -- no answer is not "no cooldown"
   if Num(cd) and cd > 0 then
@@ -300,6 +315,7 @@ end
 -- the character just made Mooncloth
 local function Crafted()
   if not db or not me then return end
+  Adopt()
   local c, now = Track(true), Now()
   if now then c.readyAt = now + BaseCooldown() end
   sawWait, winWait, emptyScans = false, false, 0
@@ -309,7 +325,7 @@ end
 local function ShowName(c, key)
   local name = c.name or key:match("^(.-)%-") or key
   if c.realm and c.realm ~= "" and not (me and c.realm == me.realm) then name = name .. "-" .. c.realm end
-  return name
+  return (name:gsub("|", "||"))
 end
 
 -- tracked characters: this one first, then ready ones, then by time left
@@ -317,7 +333,8 @@ local function Sorted()
   local list = {}
   for key, c in pairs(db.chars) do
     if not c.ignored and not c.gone then
-      list[#list + 1] = { key = key, c = c, name = ShowName(c, key), short = c.name or ShowName(c, key) }
+      local name = ShowName(c, key)
+      list[#list + 1] = { key = key, c = c, name = name, short = c.name and c.name:gsub("|", "||") or name }
     end
   end
   table.sort(list, function(a, b)
@@ -339,14 +356,18 @@ local function LeftText(sec)
 end
 ns.LeftText = LeftText
 
+local function Ring()
+  if db.sound and PlaySound then
+    pcall(PlaySound, SOUNDKIT and SOUNDKIT.ALARM_CLOCK_WARNING_2 or 12867, "Master")
+  end
+end
+
 -- tailors that became ready while playing: one chat line, one flash, one sound; ends a hiding
 local function Alert(names)
   snoozed = false
   Say(format(L.nowReady, table.concat(names, ", ")))
   if icon and icon.flashAnim then icon.flashAnim:Stop() icon.flashAnim:Play() end
-  if db.sound and PlaySound then
-    pcall(PlaySound, SOUNDKIT and SOUNDKIT.ALARM_CLOCK_WARNING_2 or 12867, "Master")
-  end
+  Ring()
 end
 
 -- a wait longer than the recipe allows is cut; it is saved so only by the server's clock
@@ -363,7 +384,12 @@ local function Update()
   local now, fight = Now(), Fighting()
   if not now then return end
   local first, count, new = nil, 0, nil
-  for _, e in ipairs(Sorted()) do
+  local list, names = Sorted(), {}
+  for _, e in ipairs(list) do
+    local bare = e.short:match("^(%S+) ") or e.short
+    names[bare] = (names[bare] or 0) + 1
+  end
+  for _, e in ipairs(list) do
     local ready = ReadyAt(e.c, now) <= now
     if ready then
       count = count + 1
@@ -389,9 +415,13 @@ local function Update()
   if show then
     local text = first
     if testMode or not first then text = L.test
-    elseif count > 1 then text = format(L.more, first, count - 1) end
-    icon.label:SetText(text)
-    icon:Show()
+    elseif count > 1 then
+      -- the first name alone keeps the count in view, unless another tailor shares it
+      local bare = first:match("^(%S+) ")
+      text = format(L.more, bare and names[bare] == 1 and bare or first, count - 1)
+    end
+    if icon.label:GetText() ~= text then icon.label:SetText(text) end
+    if not icon:IsShown() then icon:Show() end
   else
     icon:Hide()
   end
@@ -422,14 +452,11 @@ local function FillTooltip(tt, hints)
     if ready then tt:AddDoubleLine(name, text, 1, 1, 1, 0.2, 1, 0.2)
     else tt:AddDoubleLine(name, text, 1, 1, 1, 0.7, 0.7, 0.7) end
   end)
-  if n == 0 then
-    if AnyForgotten() then tt:AddLine(L.forgottenNote, 1, 1, 1, true) end
-    tt:AddLine(L.tipNone, 1, 1, 1, true)
-  end
+  if n == 0 then tt:AddLine(AnyForgotten() and L.tipEmpty or L.tipNone, 1, 1, 1, true) end
   if hints then
     tt:AddLine(L.tipClick, 0.6, 0.8, 1, true)
     if not db.locked then tt:AddLine(L.tipDrag, 0.6, 0.8, 1, true) end
-    tt:AddLine(L.tipHide, 0.6, 0.8, 1, true)
+    if not testMode then tt:AddLine(L.tipHide, 0.6, 0.8, 1, true) end
     if n > 0 then tt:AddLine(L.tipForget, 0.6, 0.8, 1, true) end
   end
 end
@@ -441,8 +468,7 @@ local function PrintList()
     lines[#lines + 1] = "  " .. name .. ": " .. (ready and "|cff33ff33" or "|cffbbbbbb") .. text .. "|r"
   end)
   if n == 0 then
-    if AnyForgotten() then Say(L.forgottenNote) end
-    Say(L.tipNone)
+    Say(AnyForgotten() and L.tipEmpty or L.tipNone)
     return
   end
   Say(L.listHead)
@@ -460,8 +486,10 @@ local function Place()
   end
 end
 
+local function TestText() return db.locked and L.testLocked or L.testOn end
+
 local function Snooze()
-  if testMode then Say(L.testOn) return end
+  if testMode then Say(TestText()) return end
   snoozed = true
   Say(L.hidden)
   Update()
@@ -636,9 +664,29 @@ local function Forget(text)
   Update()
 end
 
+-- this character back on the list: only when the game says it knows the recipe
+local function Add()
+  if not me then return end
+  local c = db.chars[me.key]
+  if c and not c.ignored and not c.gone then Say(format(L.addAlready, c.name or me.name)) return end
+  local left = SpellLeft()
+  if not (InBook() == true or Learned() or (left and left > 0)) then Say(L.addNone) return end
+  Adopt()
+  c = Track(true)
+  wasReady[me.key] = true -- put back by hand: not announced
+  Say(format(L.added, c.name))
+  Refresh()
+  Update()
+end
+
 local HELP = { "helpHead", "helpList", "helpTest", "helpScale", "helpLock", "helpCombat",
-  "helpSound", "helpHide", "helpShow", "helpReset", "helpForget" }
+  "helpSound", "helpHide", "helpShow", "helpReset", "helpForget", "helpAdd" }
 ns.HELP = HELP
+
+-- after a change to the icon's place or size: how to see it while it is not shown
+local function Unseen()
+  if not (icon and icon:IsShown()) then print("  " .. L.seeTest) end
+end
 
 local function Slash(msg)
   if not db then return end
@@ -647,37 +695,46 @@ local function Slash(msg)
   if cmd == "" or cmd == "list" then
     PrintList()
   elseif cmd == "test" then
+    if not icon then Say(L.noIcon) return end
     testMode = not testMode
-    Say(testMode and L.testOn or L.testOff)
+    Say(testMode and TestText() or L.testOff)
+    if testMode then Ring() end
     Update()
   elseif cmd == "show" then
+    local was = snoozed
     snoozed = false
-    if (Update() or 0) > 0 then Say(L.shown) else PrintList() end
+    if was and (Update() or 0) > 0 then Say(L.shown) else PrintList() end
   elseif cmd == "hide" then
     if not testMode and not snoozed and (Update() or 0) == 0 then PrintList() else Snooze() end
   elseif cmd == "scale" then
     local n = tonumber((rest:gsub(",", "."):gsub("%%", "")))
     if n and n == n and n <= 5 then n = n * 100 end
     if not n or n ~= n or n < 50 or n > 200 then
-      Say(format(L.scaleSet, floor(db.scale * 100 + 0.5)))
-      print("  " .. L.scaleUse)
+      if rest == "" then Say(format(L.scaleSet, floor(db.scale * 100 + 0.5))) print("  " .. L.scaleUse)
+      else Say(L.scaleUse) end
       return
     end
     db.scale = floor(n + 0.5) / 100
     if icon then Place() end
     Say(format(L.scaleSet, floor(n + 0.5)))
+    Unseen()
   elseif cmd == "lock" then
     Flip("locked", rest, L.lockOn, L.lockOff, L.helpLock)
   elseif cmd == "combat" then
     Flip("combat", rest, L.combatOn, L.combatOff, L.helpCombat)
   elseif cmd == "sound" then
+    local was = db.sound
     Flip("sound", rest, L.soundOn, L.soundOff, L.helpSound)
+    if db.sound and not was then Ring() end -- to hear how loud it is
   elseif cmd == "reset" then
     db.pos, db.scale = nil, 1
     if icon then Place() end
     Say(L.resetDone)
+    Unseen()
   elseif cmd == "forget" then
     Forget(rest)
+  elseif cmd == "add" then
+    Add()
   else
     for _, k in ipairs(HELP) do
       if k == "helpHead" then Say(L[k]) else print("  " .. L[k]) end
@@ -688,7 +745,14 @@ SLASH_MOONCLOTHFOREVER1 = "/mcf"
 SLASH_MOONCLOTHFOREVER2 = "/mooncloth"
 SlashCmdList["MOONCLOTHFOREVER"] = function(msg) Safe(Slash, msg) end
 
-function MoonclothForever_OnCompartmentClick() PrintList() end
+function MoonclothForever_OnCompartmentClick()
+  Safe(function()
+    if not db then return end
+    snoozed = false -- a hidden icon comes back
+    Update()
+    PrintList()
+  end)
+end
 function MoonclothForever_OnCompartmentEnter(_, frame)
   if not db then return end
   GameTooltip:SetOwner(frame or UIParent, "ANCHOR_LEFT")
