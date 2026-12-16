@@ -4,7 +4,7 @@
   turning the camera neither hides nor moves it. A plain right-click says how to hide it.
 - `/mcf add` puts the character you are playing back on the list, if it knows Mooncloth.
 - A click on Mooncloth Forever in the addon list at the minimap also brings back a hidden icon.
-- `/mcf test` on a locked icon says how to move it. `/mcf sound on` plays the sound once, so you
+- A locked icon says so in its tooltip, and `/mcf test` on it says how to move it. `/mcf sound on` plays the sound once, so you
   can hear how loud it is; with the sound on, `/mcf test` plays it too.
 - With several tailors ready, the icon names the first one by first name, so "+1" stays in view.
 - An empty list after `/mcf forget` no longer says that no tailor was seen.

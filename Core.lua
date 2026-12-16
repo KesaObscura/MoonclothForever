@@ -458,7 +458,7 @@ local function FillTooltip(tt, hints)
   if n == 0 then tt:AddLine(AnyForgotten() and L.tipEmpty or L.tipNone, 1, 1, 1, true) end
   if hints then
     tt:AddLine(L.tipClick, 0.6, 0.8, 1, true)
-    if not db.locked then tt:AddLine(L.tipDrag, 0.6, 0.8, 1, true) end
+    tt:AddLine(db.locked and L.tipLocked or L.tipDrag, 0.6, 0.8, 1, true)
     if not testMode then tt:AddLine(L.tipHide, 0.6, 0.8, 1, true) end
     if n > 0 then tt:AddLine(L.tipForget, 0.6, 0.8, 1, true) end
   end
@@ -746,7 +746,8 @@ local function Slash(msg)
   elseif cmd == "sound" then
     local was = db.sound
     Flip("sound", rest, L.soundOn, L.soundOff, L.helpSound)
-    if db.sound and not was then Ring() end -- to hear how loud it is
+    -- switched on, or asked for "on" again: plays once, to hear how loud it is
+    if db.sound and (not was or rest:lower() == "on" or rest == "1") then Ring() end
   elseif cmd == "reset" then
     db.pos, db.scale = nil, 1
     if icon then Place() end

@@ -60,6 +60,7 @@ T.enUS = {
   addOther = "Log in on %s and type /mcf add there.",
   addLater = "Not now: type /mcf add again in a moment, out of combat.",
   ctrlHint = "Hold Ctrl and right-click to hide the icon.",
+  tipLocked = "Locked: /mcf lock unlocks it",
 }
 
 T.deDE = {
@@ -119,6 +120,7 @@ T.deDE = {
   addOther = "Logge dich mit %s ein und gib dort /mcf add ein.",
   addLater = "Gerade nicht möglich: Gib /mcf add gleich außerhalb des Kampfes noch einmal ein.",
   ctrlHint = "Halte Strg gedrückt und klicke mit der rechten Maustaste, um das Symbol auszublenden.",
+  tipLocked = "Fixiert: /mcf lock löst es",
 }
 
 T.ruRU = {
@@ -178,6 +180,7 @@ T.ruRU = {
   addOther = "Войдите в игру персонажем %s и введите там /mcf add.",
   addLater = "Сейчас нельзя: введите /mcf add ещё раз чуть позже, вне боя.",
   ctrlHint = "Чтобы скрыть значок, щёлкните по нему правой кнопкой с зажатым Ctrl.",
+  tipLocked = "Закреплён: /mcf lock открепляет",
 }
 
 T.esES = {
@@ -237,6 +240,7 @@ T.esES = {
   addOther = "Entra con %s y escribe /mcf add allí.",
   addLater = "Ahora no: vuelve a escribir /mcf add dentro de un momento, fuera de combate.",
   ctrlHint = "Mantén pulsada la tecla Ctrl y haz clic derecho para ocultar el icono.",
+  tipLocked = "Bloqueado: /mcf lock lo desbloquea",
 }
 
 T.frFR = {
@@ -296,6 +300,7 @@ T.frFR = {
   addOther = "Connecte-toi avec %s et tape /mcf add sur ce personnage.",
   addLater = "Pas maintenant : retape /mcf add dans un instant, hors combat.",
   ctrlHint = "Maintiens Ctrl enfoncé et fais un clic droit pour masquer l'icône.",
+  tipLocked = "Verrouillée : /mcf lock la déverrouille",
 }
 
 T.ptBR = {
@@ -355,6 +360,7 @@ T.ptBR = {
   addOther = "Entre com %s e digite /mcf add lá.",
   addLater = "Agora não: digite /mcf add de novo daqui a pouco, fora de combate.",
   ctrlHint = "Segure Ctrl e clique com o botão direito para ocultar o ícone.",
+  tipLocked = "Travado: /mcf lock destrava",
 }
 
 T.koKR = {
@@ -414,6 +420,7 @@ T.koKR = {
   addOther = "%s 캐릭터로 접속한 뒤 /mcf add를 입력하세요.",
   addLater = "지금은 할 수 없습니다. 잠시 후 전투 중이 아닐 때 /mcf add를 다시 입력하세요.",
   ctrlHint = "아이콘을 숨기려면 Ctrl을 누른 채 오른쪽 클릭하세요.",
+  tipLocked = "고정됨: '/mcf lock'으로 고정 해제",
 }
 
 T.zhCN = {
@@ -473,6 +480,7 @@ T.zhCN = {
   addOther = "请用 %s 登录，然后在该角色上输入 /mcf add。",
   addLater = "现在不行：请稍后在非战斗状态下再输入一次 /mcf add。",
   ctrlHint = "按住 Ctrl 并右键点击即可隐藏图标。",
+  tipLocked = "已锁定：输入 /mcf lock 解锁",
 }
 
 T.zhTW = {
@@ -532,6 +540,7 @@ T.zhTW = {
   addOther = "請用 %s 登入，然後在該角色上輸入 /mcf add。",
   addLater = "現在不行：請稍後在非戰鬥狀態下再輸入一次 /mcf add。",
   ctrlHint = "按住 Ctrl 並右鍵點擊即可隱藏圖示。",
+  tipLocked = "已鎖定：輸入 /mcf lock 解鎖",
 }
 
 T.esMX = T.esES
