@@ -601,7 +601,7 @@ local function CreateIcon()
   end)
   f:SetScript("OnClick", function(_, button)
     if button ~= "RightButton" then PrintList()
-    elseif Ctrl() then Snooze()
+    elseif Ctrl() or testMode then Snooze() -- in test mode it repeats the test text
     else Say(L.ctrlHint) end
   end)
   f:SetScript("OnEnter", ShowTip)

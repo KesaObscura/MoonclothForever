@@ -34,7 +34,7 @@ Mooncloth Forever is a small Tailoring addon for WoW Forever. It watches the Moo
 |---|---|
 | ![The tailor makes Mooncloth and the icon goes out at once](https://raw.githubusercontent.com/KesaObscura/MoonclothForever/main/docs/images/mooncloth-made.gif) | ![The icon hides in a fight and comes back after it](https://raw.githubusercontent.com/KesaObscura/MoonclothForever/main/docs/gallery/04_hides_in_combat.png) |
 | **A timer for every tailor** | **Put it where you want** |
-| ![Hover the icon: Ready or the time each tailor still has to wait](https://raw.githubusercontent.com/KesaObscura/MoonclothForever/main/docs/gallery/02_mooncloth_timer.png) | ![Drag it, size it from 50 to 200 percent, lock it](https://raw.githubusercontent.com/KesaObscura/MoonclothForever/main/docs/gallery/05_move_and_size.png) |
+| ![Hover the icon: Ready or the time each tailor still has to wait](https://raw.githubusercontent.com/KesaObscura/MoonclothForever/main/docs/gallery/02_mooncloth_timer.png) | ![Ctrl+drag it, size it from 50 to 200 percent, lock it](https://raw.githubusercontent.com/KesaObscura/MoonclothForever/main/docs/gallery/05_move_and_size.png) |
 
 ## Commands (`/mcf` or `/mooncloth`)
 

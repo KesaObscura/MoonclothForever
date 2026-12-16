@@ -1830,11 +1830,15 @@ test("test mode on a locked icon says how to move it, and plays the sound once",
   M.login(root)
   M.chat = {}
   M.slash("test")
-  ok(M.said("It is locked: type /mcf lock") and not M.said("drag it"), table.concat(M.chat, "\n"))
+  ok(M.said("It is locked: type /mcf lock") and not M.said("drag it where you want it"), table.concat(M.chat, "\n"))
   eq(#M.sounds, 1, "sound in test mode")
   ok(not tip():find("right-click", 1, true), "tooltip offers a hide that only repeats the test text")
+  M.chat = {}
+  icon().scripts.OnClick(icon(), "RightButton")
+  ok(M.said("It is locked") and not M.said("Hold Ctrl and right-click"), "a hint the test mode does not keep")
   M.slash("test")
   M.slash("lock off")
+  ok(M.said("hold Ctrl and drag it"), "unlock does not say how to move")
   M.chat = {}
   M.slash("test")
   ok(M.said("drag it where you want it"), table.concat(M.chat, "\n"))

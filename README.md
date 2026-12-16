@@ -21,7 +21,7 @@ settings window.
 |---|---|
 | ![The tailor makes Mooncloth and the icon goes out at once](docs/images/mooncloth-made.gif) | ![The icon hides in a fight and comes back after it](docs/gallery/04_hides_in_combat.png) |
 | **A timer for every tailor** | **Put it where you want** |
-| ![Hover the icon: Ready or the time each tailor still has to wait](docs/gallery/02_mooncloth_timer.png) | ![Drag it, size it from 50 to 200 percent, lock it](docs/gallery/05_move_and_size.png) |
+| ![Hover the icon: Ready or the time each tailor still has to wait](docs/gallery/02_mooncloth_timer.png) | ![Ctrl+drag it, size it from 50 to 200 percent, lock it](docs/gallery/05_move_and_size.png) |
 
 ## Mooncloth cooldown on every character: what it does
 
