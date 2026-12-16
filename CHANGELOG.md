@@ -2,8 +2,8 @@
 
 - `/mcf add` puts the character you are playing back on the list, if it knows Mooncloth.
 - A click on Mooncloth Forever in the addon list at the minimap also brings back a hidden icon.
-- `/mcf test` on a locked icon says how to move it. `/mcf test` and `/mcf sound on` play the
-  sound once, so you can hear how loud it is.
+- `/mcf test` on a locked icon says how to move it. `/mcf sound on` plays the sound once, so you
+  can hear how loud it is; with the sound on, `/mcf test` plays it too.
 - With several tailors ready, the icon names the first one by first name, so "+1" stays in view.
 - An empty list after `/mcf forget` no longer says that no tailor was seen.
 - A tailor saved by an older version is taken over only by the character that really knows

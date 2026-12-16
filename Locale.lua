@@ -57,6 +57,8 @@ T.enUS = {
   added = "%s is back on the list.",
   helpAdd = "/mcf add - put this character back on the list (it must know Mooncloth)",
   seeTest = "/mcf test shows the icon.",
+  addOther = "Log in on %s and type /mcf add there.",
+  addLater = "Not now: type /mcf add again in a moment, out of combat.",
 }
 
 T.deDE = {
@@ -84,7 +86,7 @@ T.deDE = {
   soundOn = "Ein Ton erklingt, sobald Mondstoff bereit ist.",
   soundOff = "Ton aus.",
   resetDone = "Position und Größe wurden zurückgesetzt.",
-  forgotMe = "%s wird nicht mehr beobachtet. Der Charakter steht wieder in der Liste, sobald er wieder Mondstoff herstellt oder du auf ihm /mcf add eingibst.",
+  forgotMe = "%s wird nicht mehr verfolgt. Der Charakter steht wieder in der Liste, sobald er wieder Mondstoff herstellt oder du mit ihm /mcf add eingibst.",
   forgetNone = "Kein Charakter namens %s in der Liste.",
   forgetMany = "Mehrere Charaktere heißen %s: Gib den vollen Namen wie in der Liste ein.",
   failed = "Etwas ist schiefgelaufen (%s). Bitte melde es auf GitHub oder CurseForge.",
@@ -111,8 +113,10 @@ T.deDE = {
   addAlready = "%s steht schon in der Liste.",
   addNone = "Nur ein Charakter, der Mondstoff gelernt hat, kann wieder in die Liste.",
   added = "%s steht wieder in der Liste.",
-  helpAdd = "/mcf add - diesen Charakter wieder in die Liste nehmen (er muss Mondstoff können)",
+  helpAdd = "/mcf add - diesen Charakter wieder in die Liste nehmen (er muss Mondstoff herstellen können)",
   seeTest = "/mcf test zeigt das Symbol.",
+  addOther = "Logge dich mit %s ein und gib dort /mcf add ein.",
+  addLater = "Gerade nicht möglich: Gib /mcf add gleich noch einmal ein, außerhalb des Kampfes.",
 }
 
 T.ruRU = {
@@ -123,7 +127,7 @@ T.ruRU = {
   more = "%s +%d",
   test = "Тест",
   tipDrag = "Перетащите, чтобы переместить",
-  tipHide = "Щелчок правой кнопкой: скрыть до следующего входа или перезагрузки интерфейса либо пока не будет готов другой портной",
+  tipHide = "Щелчок правой кнопкой: скрыть до следующего входа или перезагрузки интерфейса либо пока луноткань не будет готова у другого портного",
   tipNone = "Портной, умеющий делать луноткань, пока не найден. Войдите в игру каждым портным, который выучил луноткань. Если после этого кого-то нет в списке, откройте один раз окно портняжного дела.",
   listHead = "Луноткань у ваших персонажей:",
   nowReady = "Луноткань готова: %s",
@@ -159,9 +163,9 @@ T.ruRU = {
   welcome = "Значок появляется, когда луноткань готова у одного из ваших портных. Войдите в игру каждым портным по одному разу. /mcf покажет список, /mcf test покажет значок.",
   tipClick = "Щелчок: список в чате",
   tipForget = "Портного больше нет: /mcf forget Имя Фамилия",
-  helpHide = "/mcf hide - скрыть значок до следующего входа или перезагрузки интерфейса либо пока не будет готов другой портной",
+  helpHide = "/mcf hide - скрыть значок до следующего входа или перезагрузки интерфейса либо пока луноткань не будет готова у другого портного",
   gone = "Персонаж %s больше не умеет делать луноткань и не будет показан в списке, пока снова не научится.",
-  tipEmpty = "В списке нет портных. Забытые персонажи вернутся, когда снова сделают луноткань, или по команде /mcf add на этом персонаже; другой портной появится, когда вы войдёте в игру им.",
+  tipEmpty = "В списке нет портных. Убранные из списка персонажи вернутся, когда снова сделают луноткань, или по команде /mcf add на этом персонаже; другой портной появится, когда вы войдёте в игру этим персонажем.",
   testLocked = "Тест: значок показан. Он закреплён: чтобы двигать его, введите /mcf lock. Чтобы закончить тест, введите /mcf test ещё раз.",
   noIcon = "Не удалось создать значок. Пожалуйста, сообщите об этом на GitHub или CurseForge.",
   addAlready = "Персонаж %s уже в списке.",
@@ -169,6 +173,8 @@ T.ruRU = {
   added = "Персонаж %s снова в списке.",
   helpAdd = "/mcf add - вернуть этого персонажа в список (он должен уметь делать луноткань)",
   seeTest = "/mcf test показывает значок.",
+  addOther = "Войдите в игру персонажем %s и введите там /mcf add.",
+  addLater = "Сейчас нельзя: введите /mcf add ещё раз чуть позже, вне боя.",
 }
 
 T.esES = {
@@ -225,6 +231,8 @@ T.esES = {
   added = "%s vuelve a estar en la lista.",
   helpAdd = "/mcf add - volver a poner este personaje en la lista (debe saber hacer tela lunar)",
   seeTest = "/mcf test muestra el icono.",
+  addOther = "Entra con %s y escribe /mcf add allí.",
+  addLater = "Ahora no: vuelve a escribir /mcf add dentro de un momento, fuera de combate.",
 }
 
 T.frFR = {
@@ -239,7 +247,7 @@ T.frFR = {
   tipNone = "Aucun tailleur connaissant l'étoffe lunaire n'a encore été trouvé. Connecte-toi avec chaque tailleur qui a appris l'étoffe lunaire. Si l'un d'eux n'apparaît pas ensuite dans la liste, ouvre une fois la fenêtre de couture.",
   listHead = "Étoffe lunaire de tes personnages :",
   nowReady = "L'étoffe lunaire est prête : %s",
-  hidden = "Masquée jusqu'à la prochaine connexion ou au prochain rechargement, ou jusqu'à ce qu'un autre tailleur soit prêt. /mcf show la réaffiche.",
+  hidden = "Masquée jusqu'à la prochaine connexion ou au prochain rechargement, ou jusqu'à ce qu'un autre tailleur soit disponible. /mcf show la réaffiche.",
   shown = "L'icône n'est plus masquée.",
   testOn = "Test : l'icône est affichée. Fais-la glisser où tu veux, puis tape /mcf test encore une fois.",
   testOff = "Test terminé.",
@@ -281,6 +289,8 @@ T.frFR = {
   added = "Le personnage %s est de nouveau dans la liste.",
   helpAdd = "/mcf add - remettre ce personnage dans la liste (il doit savoir faire l'étoffe lunaire)",
   seeTest = "/mcf test affiche l'icône.",
+  addOther = "Connecte-toi avec %s et tape /mcf add là-bas.",
+  addLater = "Pas maintenant : retape /mcf add dans un instant, hors combat.",
 }
 
 T.ptBR = {
@@ -337,6 +347,8 @@ T.ptBR = {
   added = "O personagem %s está de volta na lista.",
   helpAdd = "/mcf add - colocar este personagem de volta na lista (ele precisa saber fazer Tecido Lunar)",
   seeTest = "/mcf test mostra o ícone.",
+  addOther = "Entre com %s e digite /mcf add lá.",
+  addLater = "Agora não: digite /mcf add de novo daqui a pouco, fora de combate.",
 }
 
 T.koKR = {
@@ -390,9 +402,11 @@ T.koKR = {
   noIcon = "아이콘을 만들 수 없습니다. GitHub 또는 CurseForge에 알려 주세요.",
   addAlready = "%s 캐릭터는 이미 목록에 있습니다.",
   addNone = "달빛 옷감을 배운 캐릭터만 목록에 다시 넣을 수 있습니다.",
-  added = "%s 캐릭터가 다시 목록에 있습니다.",
+  added = "%s 캐릭터를 목록에 다시 넣었습니다.",
   helpAdd = "/mcf add - 이 캐릭터를 목록에 다시 넣기 (달빛 옷감을 알아야 함)",
   seeTest = "'/mcf test'로 아이콘을 볼 수 있습니다.",
+  addOther = "%s 캐릭터로 접속한 뒤 /mcf add를 입력하세요.",
+  addLater = "지금은 할 수 없습니다. 잠시 후 전투 중이 아닐 때 /mcf add를 다시 입력하세요.",
 }
 
 T.zhCN = {
@@ -449,6 +463,8 @@ T.zhCN = {
   added = "%s 已回到列表中。",
   helpAdd = "/mcf add - 把这个角色放回列表（需要会做月布）",
   seeTest = "/mcf test 可以显示图标。",
+  addOther = "请登录 %s，然后在该角色上输入 /mcf add。",
+  addLater = "现在不行：请稍后在非战斗状态下再输入一次 /mcf add。",
 }
 
 T.zhTW = {
@@ -505,6 +521,8 @@ T.zhTW = {
   added = "%s 已回到清單中。",
   helpAdd = "/mcf add - 把這個角色放回清單（需要會做月布）",
   seeTest = "/mcf test 可以顯示圖示。",
+  addOther = "請登入 %s，然後在該角色上輸入 /mcf add。",
+  addLater = "現在不行：請稍後在非戰鬥狀態下再輸入一次 /mcf add。",
 }
 
 T.esMX = T.esES

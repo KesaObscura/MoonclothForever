@@ -244,14 +244,15 @@ local function Refresh()
   local left = SpellLeft()
   if not left then emptyAt = nil return end -- an empty answer counts only next to another one
   local book = InBook()
-  if left > 0 or book == true then Adopt() end
+  local known = book == true or (left == 0 and Learned())
+  if left > 0 or known then Adopt() end
   local c = db.chars[me.key]
   if book ~= false then bookNoAt = nil end
   if c and c.gone and (book == true or left > 0) then c.gone = nil end
   if left > 0 then
     sawWait, emptyAt = true, nil
     SetWait(left)
-  elseif book == true or Learned() then
+  elseif known then
     SetReady(Sure(c))
   elseif c and not c.ignored then
     -- the spell book knew the recipe on this character before and now says it is gone
@@ -442,7 +443,7 @@ local function Rows(add)
 end
 
 local function AnyForgotten()
-  for _, c in pairs(db.chars) do if c.ignored then return true end end
+  for _, c in pairs(db.chars) do if c.ignored or c.gone then return true end end
   return false
 end
 
@@ -665,8 +666,12 @@ local function Forget(text)
 end
 
 -- this character back on the list: only when the game says it knows the recipe
-local function Add()
-  if not me then return end
+local function Add(text)
+  if not me or Fighting() then Say(L.addLater) return end -- the game names the recipe only then
+  if text ~= "" and not (Same(me.name, text) or Same(me.name:match("^(%S+)") or "", text)) then
+    Say(format(L.addOther, (text:gsub("|", "||"))))
+    return
+  end
   local c = db.chars[me.key]
   if c and not c.ignored and not c.gone then Say(format(L.addAlready, c.name or me.name)) return end
   local left = SpellLeft()
@@ -685,7 +690,7 @@ ns.HELP = HELP
 
 -- after a change to the icon's place or size: how to see it while it is not shown
 local function Unseen()
-  if not (icon and icon:IsShown()) then print("  " .. L.seeTest) end
+  if icon and not icon:IsShown() then print("  " .. L.seeTest) end
 end
 
 local function Slash(msg)
@@ -734,7 +739,7 @@ local function Slash(msg)
   elseif cmd == "forget" then
     Forget(rest)
   elseif cmd == "add" then
-    Add()
+    Add(rest)
   else
     for _, k in ipairs(HELP) do
       if k == "helpHead" then Say(L[k]) else print("  " .. L[k]) end

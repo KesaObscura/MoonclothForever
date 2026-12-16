@@ -1748,6 +1748,12 @@ test("add puts only a character that knows Mooncloth back, and says so", functio
   M.slash("add")
   ok(M.said("Only a character that has learned Mooncloth"), table.concat(M.chat, "\n"))
   eq(MoonclothForeverDB.chars["Alt-Realm"], nil, "an alt was added")
+  M.chat = {}
+  M.slash("add Tailor")
+  ok(M.said("Log in on Tailor and type /mcf add there"), table.concat(M.chat, "\n"))
+  M.chat = {}
+  M.slash("add alt")
+  ok(M.said("Only a character that has learned Mooncloth"), "own name not taken as this character")
 end)
 
 test("add takes the wait the game names", function()
@@ -1970,6 +1976,40 @@ test("help lists add and names both commands", function()
   M.chat = {}
   M.slash("help")
   ok(M.said("/mcf or /mooncloth") and M.said("/mcf add"), table.concat(M.chat, "\n"))
+end)
+
+test("an old entry moves also when only the recipe list confirms the recipe", function()
+  stored("Tailor", M.server + 3 * DAY)
+  tailor(nil)
+  M.surname, M.book, M.learnedAnywhere = "Needle", nil, true
+  M.login(root)
+  M.pass(15)
+  eq(MoonclothForeverDB.chars["Tailor-Realm"], nil, "old entry left behind")
+  ok(MoonclothForeverDB.chars["Tailor Needle-Realm"], "not moved")
+end)
+
+test("add in a fight or before the character is known says to try again", function()
+  tailor(2 * DAY)
+  M.login(root)
+  M.pass(15)
+  M.slash("forget Tailor")
+  M.combat, M.book = true, nil
+  M.fire("PLAYER_REGEN_DISABLED")
+  M.chat = {}
+  M.slash("add")
+  ok(M.said("type /mcf add again") and entry().ignored, table.concat(M.chat, "\n"))
+  M.combat = false
+  M.fire("PLAYER_REGEN_ENABLED")
+  M.slash("add")
+  ok(not entry().ignored, "not added after the fight")
+  M.reset()
+  MoonclothForeverDB = nil
+  tailor(0)
+  M.name = UNKNOWNOBJECT
+  M.login(root)
+  M.chat = {}
+  M.slash("add")
+  ok(M.said("type /mcf add again"), "silent before the name is known")
 end)
 
 io.write(passed + failed, " tests, ", failed, " failed\n")
