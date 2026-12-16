@@ -437,6 +437,23 @@ both("the window's minute starts again while the spell still names the wait", fu
   M.close()
 end)
 
+both("a wait named by the spell while the window shows none starts the window's minute again", function()
+  tailor(2 * DAY)
+  M.login(root)
+  M.pass(65)
+  prove(2 * DAY - 70)
+  local saved = M.cd
+  M.cd = nil
+  M.open({ learned = true, cd = 0 })
+  for _ = 1, 30 do M.fire("TRADE_SKILL_LIST_UPDATE") M.pass(1) end
+  M.cd = saved
+  for _ = 1, 2 do M.fire("TRADE_SKILL_LIST_UPDATE") M.pass(1) end
+  M.cd = nil
+  for _ = 1, 35 do M.fire("TRADE_SKILL_LIST_UPDATE") M.pass(1) end
+  ok(entry().readyAt > M.server, "the minute ran through the spell's wait")
+  M.close()
+end)
+
 both("a cooldown that drops out for a moment and comes back ends nothing", function()
   tailor(DAY)
   M.login(root)
