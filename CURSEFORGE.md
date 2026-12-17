@@ -9,7 +9,7 @@ Mooncloth has a cooldown of about 4 days, easy to lose track of on an alt you ra
 **Good to know**
 
 - **Free and open source** (MIT): the whole addon is on [GitHub](https://github.com/KesaObscura/MoonclothForever).
-- **WoW Forever only** (client 1.60.1): not for Classic Era, Anniversary or retail.
+- **WoW Forever only** (client 1.60.1, also the 1.60.2 test server): not for Classic Era, Anniversary or retail.
 - **Mooncloth only:** no other cooldowns, no other addons needed.
 - **It only tells you:** it never makes the Mooncloth or does anything else for you.
 - **Your tailor list stays on your computer**, one list per game account.
@@ -60,7 +60,7 @@ Mooncloth has a cooldown of about 4 days, easy to lose track of on an alt you ra
 - **How do I track the Mooncloth cooldown (CD) on my alts in WoW Forever?** Install Mooncloth Forever, log in once on each tailor. From then on the Mooncloth cooldown is account-wide: every character of that game account shows an icon when one of the tailors is ready.
 - **Is there a Mooncloth timer?** Yes: type `/mcf`, or hover the icon while it shows. Each tailor is listed with "Ready" or the time left.
 - **Does it track transmutes, the Salt Shaker or other profession cooldowns?** No. Mooncloth Forever is not a general profession cooldown tracker: it knows Mooncloth and nothing else. That is why it needs no setup and no window.
-- **Does it work in Classic Era, Anniversary or retail?** No. It is made for the WoW Forever client (1.60.1) only.
+- **Does it work in Classic Era, Anniversary or retail?** No. It is made for the WoW Forever client only (1.60.1, also the 1.60.2 test server).
 - **Why is my tailor not in the list?** Log in on that tailor. If it is still missing, open its Tailoring window once.
 - **I installed it and see nothing.** That is right as long as no tailor is ready. `/mcf` shows what it knows, `/mcf test` shows the icon.
 - **Where did the icon go?** It hides during a fight (switch that off with `/mcf combat`) and after a Ctrl+right-click (`/mcf show` brings it back). It goes out for good when the Mooncloth is made.

@@ -19,7 +19,7 @@ made. Type `/mcf` for the **Mooncloth timer** of every tailor.
 **Good to know**
 
 - **Free and open source** (MIT).
-- **WoW Forever only** (client 1.60.1): not for Classic Era, Anniversary or retail.
+- **WoW Forever only** (client 1.60.1, also the 1.60.2 test server): not for Classic Era, Anniversary or retail.
 - **Mooncloth only:** no other cooldowns, no other addons needed.
 - **It only tells you:** it never makes the Mooncloth or does anything else for you.
 - **Your tailor list stays on your computer**, one list per game account.
@@ -89,7 +89,7 @@ reloads and a computer restart; the icon comes within a second of the end of the
 - **Does it track transmutes, the Salt Shaker or other profession cooldowns?** No. It is not a
   general profession cooldown tracker: it knows Mooncloth and nothing else.
 - **Does it work in Classic Era, Anniversary or retail?** No. It is made for the WoW Forever
-  client (1.60.1) only.
+  client only (1.60.1, also the 1.60.2 test server).
 - **Where did the icon go?** It hides during a fight (`/mcf combat`) and after a Ctrl+right-click
   (`/mcf show` brings it back). It goes out for good when the Mooncloth is made.
 - **I installed it and see nothing.** That is right as long as no tailor is ready. `/mcf` shows
