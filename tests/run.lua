@@ -909,6 +909,31 @@ both("right-click hides until the next login; /mcf show brings it back", functio
   eq(icon().shown, true, "a new login shows it again")
 end)
 
+both("/mcf show in a fight says the icon comes after it, when it hides in combat", function()
+  tailor(nil)
+  M.login(root)
+  M.pass(2)
+  M.slash("hide")
+  M.fire("PLAYER_REGEN_DISABLED")
+  M.combat = true
+  M.chat = {}
+  M.slash("show")
+  ok(M.said(M.ns.L.shownFight), "fight: " .. table.concat(M.chat, " / "))
+  eq(icon().shown, false, "shown in the fight")
+  M.combat = false
+  M.fire("PLAYER_REGEN_ENABLED")
+  M.pass(1)
+  eq(icon().shown, true, "not back after the fight")
+  M.slash("hide")
+  M.slash("combat off")
+  M.fire("PLAYER_REGEN_DISABLED")
+  M.combat = true
+  M.chat = {}
+  M.slash("show")
+  ok(M.said(M.ns.L.shown) and not M.said(M.ns.L.shownFight), "combat off: " .. table.concat(M.chat, " / "))
+  eq(icon().shown, true)
+end)
+
 both("/mcf show with nothing ready lists the tailors instead", function()
   alt()
   stored(ME(), M.server + DAY)
@@ -2734,6 +2759,18 @@ test("every command says its own text in every language, with nothing left unfor
     ok(M.said(string.format(L.gone, "Tailor")), loc .. " gone: " .. table.concat(M.chat, " / "))
     eq(M.errors, 0, loc .. " errors")
   end
+end)
+
+test("the release zip holds only the addon's own files", function()
+  local p = io.popen("cd '" .. root .. "' && git archive --format=tar HEAD 2>/dev/null | tar -t 2>/dev/null")
+  local list = p and p:read("*a") or ""
+  if p then p:close() end
+  if list == "" then return end -- no git here: nothing to check
+  local want = { "CHANGELOG.md", "Core.lua", "LICENSE", "Locale.lua", "MoonclothForever.toc", "README.md", "icon.tga" }
+  local got = {}
+  for f in list:gmatch("[^\n]+") do if not f:match("/$") then got[#got + 1] = f end end
+  table.sort(got)
+  eq(table.concat(got, " "), table.concat(want, " "), "zip contents")
 end)
 
 -- the Forever world: no realm name, a surname (N1) ------------------------------------------------

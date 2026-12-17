@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.0.3"
+ns.VERSION = "1.0.4"
 ns.BUILD = ("$Format:%h$"):match("^%x+$")
 ns.VERSION_TEXT = ns.VERSION .. (ns.BUILD and " (" .. ns.BUILD .. ")" or "")
 
@@ -729,7 +729,11 @@ local function Slash(msg)
   elseif cmd == "show" then
     local was = snoozed
     snoozed = false
-    if was and (Update() or 0) > 0 then Say(L.shown) else PrintList() end
+    if was and (Update() or 0) > 0 then
+      Say(db.combat and Fighting() and L.shownFight or L.shown)
+    else
+      PrintList()
+    end
   elseif cmd == "hide" then
     if not testMode and not snoozed and (Update() or 0) == 0 then PrintList() else Snooze() end
   elseif cmd == "scale" then

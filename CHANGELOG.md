@@ -1,3 +1,9 @@
+**Mooncloth Forever 1.0.4**
+
+- `/mcf show` during a fight now says that the icon appears once the fight is over (when hiding in combat is on).
+- `/mcf help` shows whether hiding in combat and the sound are on or off by default.
+- The icon's tooltip now says that a click lists your tailors in chat.
+
 **Mooncloth Forever 1.0.3**
 
 - Fixed: right after logging in on a tailor, Mooncloth could be announced as ready although its
