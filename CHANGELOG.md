@@ -1,3 +1,8 @@
+**Mooncloth Forever 1.0.5**
+
+- Also loads on the WoW Forever 1.60.2 test server (PTR) without being marked out of date; tested there
+- The name *Mooncloth Forever* in the addon list and the addon menu is now gold, like the Mooncloth Forever in the chat
+
 **Mooncloth Forever 1.0.4**
 
 - `/mcf show` during a fight now says that the icon appears once the fight is over (when hiding in combat is on).
