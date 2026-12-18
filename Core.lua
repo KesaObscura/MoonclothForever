@@ -34,6 +34,7 @@ local emptyScans = 0   -- times in a row the open window showed the recipe witho
 local winEmptyAt = 0   -- when the window began to show no cooldown
 local limit = FALLBACK_CD + DAY  -- no wait can be longer than this
 local wasReady, primed = {}, false
+local wanted             -- whether the icon was last meant to show (nil: show it again when due)
 
 local floor, ceil, format = math.floor, math.ceil, string.format
 
@@ -138,16 +139,19 @@ local function ReadMe()
 end
 
 -- an entry under an older key moves to this character, once the game says it knows the recipe:
--- another character with the same first name does not take it over
+-- another character with the same first name does not take it over. With an entry of its own,
+-- the older one is folded in (the later wait counts), so it cannot turn ready on its own later
 local function Adopt()
-  if not me or db.chars[me.key] then return end
+  if not me then return end
   for _, before in ipairs(me.old) do
-    local c = db.chars[before]
-    if c then
+    local c, own = db.chars[before], db.chars[me.key]
+    if c and own then
+      if c.readyAt > own.readyAt then own.readyAt = c.readyAt end
+      db.chars[before], wasReady[before] = nil, nil
+    elseif c then
       db.chars[me.key], db.chars[before] = c, nil
       c.name, c.realm = me.name, me.realm
       wasReady[me.key], wasReady[before] = wasReady[before], nil
-      return
     end
   end
 end
@@ -373,7 +377,7 @@ end
 
 -- tailors that became ready while playing: one chat line, one flash, one sound; ends a hiding
 local function Alert(names)
-  snoozed = false
+  snoozed, wanted = false, nil
   Say(format(L.nowReady, table.concat(names, ", ")))
   if icon and icon.flashAnim then icon.flashAnim:Stop() icon.flashAnim:Play() end
   Ring()
@@ -430,10 +434,12 @@ local function Update()
       text = format(L.more, bare and names[bare] == 1 and bare or first, count - 1)
     end
     if icon.label:GetText() ~= text then icon.label:SetText(text) end
-    if not icon:IsShown() then icon:Show() end
+    -- shown when it is due, not every second: another addon that hides it on purpose is left alone
+    if wanted ~= true then icon:Show() end
   else
     icon:Hide()
   end
+  wanted = show
   return count
 end
 
@@ -723,13 +729,13 @@ local function Slash(msg)
     PrintList()
   elseif cmd == "test" then
     if not icon then Say(L.noIcon) return end
-    testMode = not testMode
+    testMode, wanted = not testMode, nil
     Say(testMode and TestText() or L.testOff)
     if testMode then Ring() end
     Update()
   elseif cmd == "show" then
-    local was = snoozed
-    snoozed = false
+    local was = snoozed or (icon and wanted == true and not icon:IsShown())
+    snoozed, wanted = false, nil
     if was and (Update() or 0) > 0 then
       Say(db.combat and Fighting() and L.shownFight or L.shown)
     else
@@ -780,7 +786,7 @@ SlashCmdList["MOONCLOTHFOREVER"] = function(msg) Safe(Slash, msg) end
 function MoonclothForever_OnCompartmentClick()
   Safe(function()
     if not db then return end
-    snoozed = false -- a hidden icon comes back
+    snoozed, wanted = false, nil -- a hidden icon comes back
     Update()
     PrintList()
   end)
