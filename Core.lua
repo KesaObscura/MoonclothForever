@@ -34,7 +34,8 @@ local emptyScans = 0   -- times in a row the open window showed the recipe witho
 local winEmptyAt = 0   -- when the window began to show no cooldown
 local limit = FALLBACK_CD + DAY  -- no wait can be longer than this
 local wasReady, primed = {}, false
-local wanted             -- whether the icon was last meant to show (nil: show it again when due)
+local wanted             -- whether the icon was last meant to show
+local other              -- another addon hid the icon while it was meant to show: left hidden
 
 local floor, ceil, format = math.floor, math.ceil, string.format
 
@@ -377,7 +378,7 @@ end
 
 -- tailors that became ready while playing: one chat line, one flash, one sound; ends a hiding
 local function Alert(names)
-  snoozed, wanted = false, nil
+  snoozed, other, wanted = false, false, nil
   Say(format(L.nowReady, table.concat(names, ", ")))
   if icon and icon.flashAnim then icon.flashAnim:Stop() icon.flashAnim:Play() end
   Ring()
@@ -424,6 +425,7 @@ local function Update()
   primed = true
   if new then Alert(new) end
   if not icon then return count end
+  if wanted == true and not icon:IsShown() then other = true end
   local show = testMode or (count > 0 and not snoozed and not (db.combat and fight))
   if show then
     local text = first
@@ -435,7 +437,7 @@ local function Update()
     end
     if icon.label:GetText() ~= text then icon.label:SetText(text) end
     -- shown when it is due, not every second: another addon that hides it on purpose is left alone
-    if wanted ~= true then icon:Show() end
+    if not other and not icon:IsShown() then icon:Show() end
   else
     icon:Hide()
   end
@@ -729,13 +731,13 @@ local function Slash(msg)
     PrintList()
   elseif cmd == "test" then
     if not icon then Say(L.noIcon) return end
-    testMode, wanted = not testMode, nil
+    testMode, other, wanted = not testMode, false, nil
     Say(testMode and TestText() or L.testOff)
     if testMode then Ring() end
     Update()
   elseif cmd == "show" then
-    local was = snoozed or (icon and wanted == true and not icon:IsShown())
-    snoozed, wanted = false, nil
+    local was = snoozed or other or (icon and wanted == true and not icon:IsShown())
+    snoozed, other, wanted = false, false, nil
     if was and (Update() or 0) > 0 then
       Say(db.combat and Fighting() and L.shownFight or L.shown)
     else
@@ -786,7 +788,7 @@ SlashCmdList["MOONCLOTHFOREVER"] = function(msg) Safe(Slash, msg) end
 function MoonclothForever_OnCompartmentClick()
   Safe(function()
     if not db then return end
-    snoozed, wanted = false, nil -- a hidden icon comes back
+    snoozed, other, wanted = false, false, nil -- a hidden icon comes back
     Update()
     PrintList()
   end)

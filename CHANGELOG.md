@@ -1,8 +1,8 @@
 **Mooncloth Forever 1.0.6**
 
 - The title *Mooncloth Forever* in the icon's tooltip and in the addon menu at the minimap is gold too, like the name in the addon list and in the chat
-- An icon hidden by another addon stays hidden; it comes back when another tailor becomes ready, with `/mcf show` or with a click on Mooncloth Forever in the addon menu at the minimap
-- A tailor that an early version saved twice (once without its surname) is merged into one entry, so the old one can no longer show as ready by itself
+- An icon hidden by another addon stays hidden, also after a fight; it comes back when another tailor becomes ready, with `/mcf show` or with a click on Mooncloth Forever in the addon menu at the minimap
+- A tailor saved twice by an earlier version (once without the surname) is merged into one entry, so the old entry can no longer show as ready on its own
 - Text fixes in German, French, Spanish, Korean and Chinese
 
 **Mooncloth Forever 1.0.5**
