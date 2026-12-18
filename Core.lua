@@ -152,7 +152,7 @@ local function Namesake()
 end
 
 -- an entry under an older key moves to this character, once the game says it knows the recipe.
--- With an entry of its own, the older one is folded in (the later wait counts), so it cannot turn
+-- With an entry of its own, the older one is dropped (the own wait counts), so it cannot turn
 -- ready on its own later. An entry under the first name alone stays untouched while another
 -- tracked character has the same first name: it may be that one's
 local function Adopt()
@@ -162,8 +162,7 @@ local function Adopt()
     if c and before == me.first .. "-" .. me.realm and Namesake() then
       -- left as it is
     elseif c and own then
-      if c.readyAt > own.readyAt then own.readyAt = c.readyAt end
-      db.chars[before], wasReady[before] = nil, nil
+      db.chars[before], wasReady[before] = nil, nil -- the own entry is the newer one: its wait counts
     elseif c then
       db.chars[me.key], db.chars[before] = c, nil
       c.name, c.realm = me.name, me.realm

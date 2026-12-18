@@ -949,14 +949,15 @@ both("an older entry of this tailor beside its own is folded in and never turns 
   eq(icon().shown, false)
 end)
 
-both("an older entry with a later wait gives it to the tailor's own entry", function()
+both("an older entry with a later wait does not give it to the tailor's own entry", function()
   stored("Tailor", M.server + 2 * DAY, "")
   stored(ME(), M.server - 10)
   tailor(nil)
   M.login(root)
   M.pass(15)
   eq(MoonclothForeverDB.chars["Tailor-"], nil, "older entry kept")
-  near(entry().readyAt, M.server - 15 + 2 * DAY, 2, "the later wait")
+  ok(entry().readyAt <= M.server, "took the older entry's wait")
+  eq(icon().shown, true, "ready tailor")
 end)
 
 both("an icon hidden by another addon stays hidden until a new tailor is ready or /mcf show", function()
@@ -2902,6 +2903,37 @@ test("a longer first name that starts the same is no namesake: the older entry i
   M.login(root) M.pass(15)
   W.realm = "Realm"
   eq(MoonclothForeverDB.chars["Tailor-"], nil, "leftover kept")
+end)
+
+test("the older entry of a forgotten namesake does not give its wait to a ready tailor", function()
+  W.realm = "" M.realm = ""
+  stored("Tailor", M.server + 3 * DAY, "")
+  stored("Tailor Needle", M.server + 3 * DAY, "") MoonclothForeverDB.chars["Tailor Needle-"].ignored = true
+  stored("Tailor Lumen", 0, "")
+  tailor(nil) M.surname = "Lumen"
+  M.login(root) M.pass(15)
+  W.realm = "Realm"
+  ok(icon().shown, "ready Lumen not shown")
+end)
+test("a namesake on another realm does not keep the older entry from being folded in", function()
+  stored("Tailor", M.server - 10)
+  stored("Tailor Needle", M.server + DAY)
+  stored("Tailor Lumen", 0, "FarRealm")
+  tailor(DAY) M.surname = "Needle"
+  M.login(root) M.pass(15)
+  eq(MoonclothForeverDB.chars["Tailor-Realm"], nil, "leftover kept")
+end)
+test("a namesake saved without name and realm still counts", function()
+  W.realm = "" M.realm = ""
+  stored("Tailor", M.server + 3 * DAY, "")
+  stored("Tailor Needle", M.server + 3 * DAY, "")
+  MoonclothForeverDB.chars["Tailor Needle-"].name = nil
+  MoonclothForeverDB.chars["Tailor Needle-"].realm = nil
+  stored("Tailor Lumen", 0, "")
+  tailor(nil) M.surname = "Lumen"
+  M.login(root) M.pass(15)
+  W.realm = "Realm"
+  ok(icon().shown, "ready Lumen not shown")
 end)
 
 -- the Forever world: no realm name, a surname (N1) ------------------------------------------------
