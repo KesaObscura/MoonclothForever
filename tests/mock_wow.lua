@@ -44,6 +44,7 @@ function M.reset()
   M.errors = 0          -- lines in which the addon told of an error
   M.frames, M.tooltip, M.tipOwner, M.asked = {}, {}, nil, nil
   M.tipColor = {}       -- tooltip text -> { r, g, b } of its right side (a single line: of itself)
+  M.tipLeft = {}        -- left text of a two-sided tooltip line -> { r, g, b }
   M.badPoint, M.unwrapped = nil, nil -- set by single tests; never carried into the next one
 end
 
@@ -213,9 +214,10 @@ GameTooltip = {
     M.tipColor[t] = { r, g, b }
     if not wrap and #t > 40 then M.unwrapped = t end
   end,
-  AddDoubleLine = function(_, a, b, _, _, _, r, g, bl)
+  AddDoubleLine = function(_, a, b, lr, lg, lb, r, g, bl)
     M.tooltip[#M.tooltip + 1] = a .. " | " .. b
     M.tipColor[a] = { r, g, bl }
+    M.tipLeft[a] = { lr, lg, lb }
   end,
   Show = nop,
   ClearLines = function() M.tooltip = {} end,

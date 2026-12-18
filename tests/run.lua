@@ -136,7 +136,7 @@ test("the toc matches the code and the files", function()
   eq(toc:match("## Interface: ([^\n]*)"), "16001, 16002", "interface: the live client and the 1.60.2 test server")
   eq(toc:match("## Title: ([^\n]*)"), "|cffe6cc80Mooncloth Forever|r", "title in the chat prefix's colour")
   ok(not toc:find("## Title%-"), "a localized title would need the colour too")
-  ok(read("Core.lua"):find('PREFIX = "|cffe6cc80Mooncloth Forever|r', 1, true), "chat prefix and title share the colour")
+  ok(read("Core.lua"):find('local COLOR = "e6cc80"', 1, true), "chat prefix and title share the colour")
   ok(toc:find("## SavedVariables: MoonclothForeverDB", 1, true), "saved variables")
   ok(toc:sub(1, 3) ~= "\239\187\191" and not toc:find("\r"), "plain UTF-8 with Unix line ends")
   for file in toc:gmatch("\n([%w]+%.lua)") do read(file) end
@@ -2755,6 +2755,9 @@ test("every command says its own text in every language, with nothing left unfor
     for _, k in ipairs({ "tipClick", "tipDrag", "tipHide", "tipForget" }) do ok(t:find(L[k], 1, true), loc .. " tooltip " .. k) end
     MoonclothForever_OnCompartmentEnter(nil, UIParent)
     ok(table.concat(M.tooltip, "\n"):find(L.cmpClick .. " | " .. L.cmpList, 1, true), loc .. " compartment")
+    local c = M.tipLeft["Mooncloth Forever"]
+    ok(c and math.abs(c[1] - 0xe6 / 255) < 1e-6 and math.abs(c[2] - 0xcc / 255) < 1e-6 and math.abs(c[3] - 0x80 / 255) < 1e-6,
+      loc .. " tooltip title in the addon's gold")
     M.book = false
     M.fire("SPELLS_CHANGED")
     M.chat = {}

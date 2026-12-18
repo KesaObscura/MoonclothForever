@@ -1,3 +1,7 @@
+**Mooncloth Forever 1.0.6**
+
+- The title *Mooncloth Forever* in the icon's tooltip and in the addon menu at the minimap is gold too, like the name in the addon list and in the chat
+
 **Mooncloth Forever 1.0.5**
 
 - Also loads on the WoW Forever 1.60.2 test server (PTR) without being marked out of date; tested there

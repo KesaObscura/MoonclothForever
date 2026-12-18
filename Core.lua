@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.0.5"
+ns.VERSION = "1.0.6"
 ns.BUILD = ("$Format:%h$"):match("^%x+$")
 ns.VERSION_TEXT = ns.VERSION .. (ns.BUILD and " (" .. ns.BUILD .. ")" or "")
 
@@ -18,7 +18,8 @@ local CONFIRM = 3                 -- times in a row the open window must show no
 local CALM = 60                   -- seconds the game must keep saying "no cooldown" before a wait ends early
 local MIN_TIME = 1.6e9            -- a clock reading before 2020 is not believed
 local SIZE = 44
-local PREFIX = "|cffe6cc80Mooncloth Forever|r: "
+local COLOR = "e6cc80"             -- the addon's colour: chat prefix, tooltip title, name in the addon list
+local PREFIX = "|cff" .. COLOR .. "Mooncloth Forever|r: "
 local DEFAULTS = { scale = 1, locked = false, combat = true, sound = false }
 
 local db, me, icon
@@ -455,7 +456,7 @@ local function AnyForgotten()
 end
 
 local function FillTooltip(tt, hints)
-  tt:AddDoubleLine("Mooncloth Forever", "v" .. ns.VERSION_TEXT, 0.35, 0.85, 0.8, 1, 0.82, 0)
+  tt:AddDoubleLine("Mooncloth Forever", "v" .. ns.VERSION_TEXT, 0xe6 / 255, 0xcc / 255, 0x80 / 255, 0.7, 0.7, 0.7)
   local n = Rows(function(name, text, ready)
     if ready then tt:AddDoubleLine(name, text, 1, 1, 1, 0.2, 1, 0.2)
     else tt:AddDoubleLine(name, text, 1, 1, 1, 0.7, 0.7, 0.7) end
