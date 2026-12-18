@@ -73,6 +73,7 @@ Mooncloth has a cooldown of about 4 days, easy to lose track of on an alt you ra
 ## Tested so far
 
 - **In the live game** on WoW Forever 1.60.1: a tailor and alts on one account, across logins, reloads and a computer restart.
+- **On the 1.60.2 test server (PTR):** loads without being marked out of date; the list and the icon work as on 1.60.1.
 - **The ready moment, live:** the icon comes within a second of the end of the game's own countdown, with its flash, sound and chat line; it hides in a fight and comes back after it, and goes out the moment the Mooncloth is made.
 - The icon, its tooltip, test mode, dragging, sizing and locking, with the Russian and the English game client.
 
