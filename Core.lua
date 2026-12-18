@@ -139,12 +139,13 @@ local function ReadMe()
   if realm ~= "" then me.old[#me.old + 1] = full .. "-" end
 end
 
--- another tracked character with this first name: an entry under the first name alone may be its
+-- another tracked character with this first name: an entry under the first name alone may be its.
+-- A forgotten or gone one does not count
 local function Namesake()
-  local lead = me.first .. " "
+  local lead, tail = me.first .. " ", "-" .. me.realm
   for k, c in pairs(db.chars) do
-    if k ~= me.key and type(c) == "table" and c.realm == me.realm and type(c.name) == "string"
-      and c.name:sub(1, #lead) == lead then
+    if k ~= me.key and type(c) == "table" and not c.ignored and not c.gone
+      and k:sub(1, #lead) == lead and k:sub(-#tail) == tail then
       return true
     end
   end

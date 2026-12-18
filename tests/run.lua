@@ -2872,6 +2872,38 @@ test("two Forever tailors with one first name: one without an entry of its own d
   ok(MoonclothForeverDB.chars["Tailor-"], "the older entry of a namesake moved")
 end)
 
+test("two Forever tailors with one first name: a namesake saved without its realm still counts", function()
+  W.realm = "" M.realm = ""
+  stored("Tailor", M.server + 3 * DAY, "")
+  stored("Tailor Needle", M.server + 3 * DAY, "")
+  MoonclothForeverDB.chars["Tailor Needle-"].realm = nil
+  stored("Tailor Lumen", 0, "")
+  tailor(nil) M.surname = "Lumen"
+  M.login(root) M.pass(15)
+  W.realm = "Realm"
+  ok(icon().shown, "ready Lumen not shown")
+end)
+test("a forgotten namesake does not keep an older entry of this tailor listed as ready by itself", function()
+  W.realm = "" M.realm = ""
+  stored("Tailor", M.server - 10, "")
+  stored("Tailor Needle", M.server + DAY, "")
+  stored("Tailor Other", 0, "") MoonclothForeverDB.chars["Tailor Other-"].ignored = true
+  tailor(DAY) M.surname = "Needle"
+  M.login(root) M.pass(15)
+  W.realm = "Realm"
+  eq(MoonclothForeverDB.chars["Tailor-"], nil, "leftover kept; icon shown=" .. tostring(icon().shown))
+end)
+test("a longer first name that starts the same is no namesake: the older entry is folded in", function()
+  W.realm = "" M.realm = ""
+  stored("Tailor", M.server - 10, "")
+  stored("Tailor Needle", M.server + DAY, "")
+  stored("Tailorson Lumen", 0, "")
+  tailor(DAY) M.surname = "Needle"
+  M.login(root) M.pass(15)
+  W.realm = "Realm"
+  eq(MoonclothForeverDB.chars["Tailor-"], nil, "leftover kept")
+end)
+
 -- the Forever world: no realm name, a surname (N1) ------------------------------------------------
 W.realm, W.surname = "", "Needle"
 for _, t in ipairs(FOREVER) do test("[Forever] " .. t[1], t[2]) end
