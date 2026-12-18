@@ -134,19 +134,33 @@ local function ReadMe()
   realm = realm:gsub("[%s%-]", "") -- may stay empty: this game names no realm
   local full = name
   if type(surname) == "string" and not IsSecret(surname) and surname ~= "" then full = name .. " " .. surname end
-  me = { key = full .. "-" .. realm, name = full, realm = realm, old = {} }
+  me = { key = full .. "-" .. realm, name = full, first = name, realm = realm, old = {} }
   if full ~= name then me.old[#me.old + 1] = name .. "-" .. realm end
   if realm ~= "" then me.old[#me.old + 1] = full .. "-" end
 end
 
--- an entry under an older key moves to this character, once the game says it knows the recipe:
--- another character with the same first name does not take it over. With an entry of its own,
--- the older one is folded in (the later wait counts), so it cannot turn ready on its own later
+-- another tracked character with this first name: an entry under the first name alone may be its
+local function Namesake()
+  local lead = me.first .. " "
+  for k, c in pairs(db.chars) do
+    if k ~= me.key and type(c) == "table" and c.realm == me.realm and type(c.name) == "string"
+      and c.name:sub(1, #lead) == lead then
+      return true
+    end
+  end
+end
+
+-- an entry under an older key moves to this character, once the game says it knows the recipe.
+-- With an entry of its own, the older one is folded in (the later wait counts), so it cannot turn
+-- ready on its own later. An entry under the first name alone stays untouched while another
+-- tracked character has the same first name: it may be that one's
 local function Adopt()
   if not me then return end
   for _, before in ipairs(me.old) do
     local c, own = db.chars[before], db.chars[me.key]
-    if c and own then
+    if c and before == me.first .. "-" .. me.realm and Namesake() then
+      -- left as it is
+    elseif c and own then
       if c.readyAt > own.readyAt then own.readyAt = c.readyAt end
       db.chars[before], wasReady[before] = nil, nil
     elseif c then

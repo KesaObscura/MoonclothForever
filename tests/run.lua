@@ -2843,6 +2843,35 @@ test("the release zip holds only the addon's own files", function()
   eq(table.concat(got, " "), table.concat(want, " "), "zip contents")
 end)
 
+test("two Forever tailors with one first name: the older entry of one never gives its wait to the other", function()
+  W.realm, M.realm = "", ""
+  stored("Tailor", M.server + 3 * DAY, "")        -- left by an early version of Tailor Needle
+  stored("Tailor Needle", M.server + 3 * DAY, "")
+  stored("Tailor Lumen", 0, "")
+  tailor(nil)                                      -- Lumen logs in, really ready
+  M.surname = "Lumen"
+  M.login(root)
+  M.pass(15)
+  W.realm = "Realm"
+  ok(MoonclothForeverDB.chars["Tailor Lumen-"].readyAt <= M.server, "Lumen took a wait not its own")
+  eq(icon().shown, true, "ready Lumen")
+  ok(MoonclothForeverDB.chars["Tailor-"], "the older entry of a namesake removed")
+end)
+
+test("two Forever tailors with one first name: one without an entry of its own does not take the older one", function()
+  W.realm, M.realm = "", ""
+  stored("Tailor", M.server + 3 * DAY, "")        -- Tailor Needle's, from an early version
+  stored("Tailor Needle", M.server + 3 * DAY, "")
+  tailor(nil)                                      -- Tailor Lumen, new to the addon, ready
+  M.surname = "Lumen"
+  M.login(root)
+  M.pass(15)
+  W.realm = "Realm"
+  local own = MoonclothForeverDB.chars["Tailor Lumen-"]
+  ok(not own or own.readyAt <= M.server, "Lumen took a wait not its own")
+  ok(MoonclothForeverDB.chars["Tailor-"], "the older entry of a namesake moved")
+end)
+
 -- the Forever world: no realm name, a surname (N1) ------------------------------------------------
 W.realm, W.surname = "", "Needle"
 for _, t in ipairs(FOREVER) do test("[Forever] " .. t[1], t[2]) end
