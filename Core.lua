@@ -105,6 +105,7 @@ end
 local told, nTold = {}, 0
 local function Safe(f, ...)
   local args, count = { ... }, select("#", ...)
+  trace = nil
   local ok, err = xpcall(function() return f(unpack(args, 1, count)) end, Trace)
   if not ok then
     err = tostring(err)

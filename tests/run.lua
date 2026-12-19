@@ -1844,9 +1844,16 @@ test("an error straight in a command names only the places that called it", func
   stored("Tailor", M.server + 30)
   M.login(root)
   M.chat = {}
+  SlashCmdList["MOONCLOTHFOREVER"](true)  -- once without a stack, to learn the line the command fails on
+  local first
+  for _, l in ipairs(M.chat) do if l:find("Something went wrong", 1, true) then first = l end end
+  local at = first and first:match("Core%.lua:(%d+):")
+  ok(at, "no error line: " .. tostring(first))
+  M.login(root)
+  M.chat = {}
   local P = '[string "@Interface\\AddOns\\MoonclothForever\\Core.lua"]'
   debugstack = function()
-    return P .. ":775: in function <" .. P .. ":773>\n" .. P .. ":77: in function 'Outer'\n"
+    return P .. ":" .. at .. ": in function <" .. P .. ":773>\n" .. P .. ":77: in function 'Outer'\n"
       .. "[C]: in function `xpcall'\n" .. P .. ":106: in function 'Safe'\n" .. P .. ":833: in function <" .. P .. ":830>\n"
   end
   SlashCmdList["MOONCLOTHFOREVER"](true)
@@ -1854,7 +1861,8 @@ test("an error straight in a command names only the places that called it", func
   local line
   for _, l in ipairs(M.chat) do if l:find("Something went wrong", 1, true) then line = l end end
   ok(line, "no error line")
-  ok(line:find("< Core.lua:77)", 1, true), "the caller at 77 dropped: " .. line)
+  ok(line:find(" < Core.lua:77)", 1, true), "the caller at 77 dropped: " .. line)
+  ok(not line:find("< Core.lua:" .. at, 1, true), "the error's own line in the chain: " .. line)
   ok(not line:find("Core.lua:773", 1, true) and not line:find("Core.lua:106", 1, true) and not line:find("Core.lua:833", 1, true),
     "a place that is not a caller: " .. line)
   M.errors = 0
