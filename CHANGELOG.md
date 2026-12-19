@@ -1,3 +1,9 @@
+**Mooncloth Forever 1.0.7**
+
+- While you hover the icon, its tooltip changes only when a time or a tailor in it changes, instead of being drawn again every second
+- An error message in chat also names where in the addon it started, so a bug report says more
+- Text fixes in German, French, Spanish, Portuguese, Korean, Chinese and Russian
+
 **Mooncloth Forever 1.0.6**
 
 - The title *Mooncloth Forever* in the icon's tooltip and in the addon menu at the minimap is gold too, like the name in the addon list and in the chat

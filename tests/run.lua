@@ -664,6 +664,22 @@ test("the list is ordered by readiness, not by name", function()
   eq(icon().label.text, "Zed")
 end)
 
+test("the open tooltip is drawn again only when its text changes", function()
+  alt()
+  stored("Zed", 0)
+  stored("Bob", M.server + 2 * 3600 + 30)
+  M.login(root)
+  M.pass(2)
+  tip()
+  M.cleared = 0
+  M.pass(10)
+  eq(M.cleared, 0, "drawn again with the same text")
+  M.pass(60)
+  ok(M.cleared >= 1, "not drawn again when the time changed")
+  ok(table.concat(M.tooltip, "\n"):find("Bob | 2h 0m", 1, true) or table.concat(M.tooltip, "\n"):find("Bob | 1h 59m", 1, true),
+    table.concat(M.tooltip, " / "))
+end)
+
 -- a tailor that stops being one ----------------------------------------------------------------
 both("a character that gave up Tailoring leaves the list with a chat line and can come back", function()
   tailor(nil)
@@ -1809,6 +1825,20 @@ test("each different error is told once; errors in events and commands stop noth
   M.pass(40)
   ok(M.said("Mooncloth is ready: Tailor"), "stopped")
 end, 2)
+
+test("an error line names where in the addon it came from", function()
+  stored("Tailor", M.server + 30)
+  alt()
+  M.login(root)
+  M.chat = {}
+  MoonclothForeverDB.chars["Broken-Realm"] = { readyAt = "soon", name = "Broken" }
+  M.pass(2)
+  local line
+  for _, l in ipairs(M.chat) do if l:find("Something went wrong", 1, true) then line = l end end
+  ok(line and line:find(" < Core%.lua:%d+"), "no call chain: " .. tostring(line))
+  MoonclothForeverDB.chars["Broken-Realm"] = nil
+  M.errors = 0 -- the broken entry is told once or twice, by the order the list is sorted in
+end)
 
 test("an empty list says when forgotten characters come back", function()
   tailor(nil)

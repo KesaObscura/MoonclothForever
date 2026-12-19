@@ -220,7 +220,7 @@ GameTooltip = {
     M.tipLeft[a] = { lr, lg, lb }
   end,
   Show = nop,
-  ClearLines = function() M.tooltip = {} end,
+  ClearLines = function() M.tooltip, M.cleared = {}, (M.cleared or 0) + 1 end,
   Hide = function() M.tipOwner = nil end,
   IsOwned = function(_, f) return M.tipOwner == f end,
 }

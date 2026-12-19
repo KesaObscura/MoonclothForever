@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.0.6"
+ns.VERSION = "1.0.7"
 ns.BUILD = ("$Format:%h$"):match("^%x+$")
 ns.VERSION_TEXT = ns.VERSION .. (ns.BUILD and " (" .. ns.BUILD .. ")" or "")
 
@@ -81,15 +81,34 @@ local function Now()
   return goodNow
 end
 
+-- the places of this addon's code that led to an error (" < Core.lua:12 < Core.lua:34"), kept for Safe
+local trace
+local function Trace(err)
+  err = tostring(err)
+  trace = ""
+  local stack = debugstack and debugstack(2, 8, 0) or debug and debug.traceback and debug.traceback("", 2)
+  if type(stack) ~= "string" then return err end
+  local where, n = {}, 0
+  for file, line in stack:gmatch("([%w_]+%.lua)[\"%]]*:(%d+)") do
+    local at = file .. ":" .. line
+    if n < 3 and not err:find(at, 1, true) and where[#where] ~= at then
+      where[#where + 1], n = at, n + 1
+    end
+  end
+  if n > 0 then trace = " < " .. table.concat(where, " < ") end
+  return err
+end
+
 -- runs `f`; an error is told in chat once per text, at most a few, instead of stopping the addon
 local told, nTold = {}, 0
 local function Safe(f, ...)
-  local ok, err = pcall(f, ...)
+  local args, count = { ... }, select("#", ...)
+  local ok, err = xpcall(function() return f(unpack(args, 1, count)) end, Trace)
   if not ok then
     err = tostring(err)
     if not told[err] and nTold < 5 then
       told[err], nTold = true, nTold + 1
-      Say(format(L.failed, err))
+      Say(format(L.failed, err .. (trace or "")))
     end
   end
   return ok
@@ -526,10 +545,24 @@ local function Snooze()
   Update()
 end
 
+-- the icon's tooltip as one text: it is drawn again only when this changes
+local sig = {}
+local SIG = {
+  AddLine = function(_, a) sig[#sig + 1] = tostring(a) end,
+  AddDoubleLine = function(_, a, b) sig[#sig + 1] = tostring(a) .. "\t" .. tostring(b) end,
+}
+local tipText
+local function TipText()
+  sig = {}
+  FillTooltip(SIG, true)
+  return table.concat(sig, "\n")
+end
+
 local function ShowTip(self)
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   FillTooltip(GameTooltip, true)
   GameTooltip:Show()
+  tipText = TipText()
 end
 
 local function TipIsMine()
@@ -832,9 +865,13 @@ local function Tick()
   if dirty then Refresh() end
   Update()
   if icon and icon:IsShown() and TipIsMine() and not Fighting() then
-    GameTooltip:ClearLines()
-    FillTooltip(GameTooltip, true)
-    GameTooltip:Show()
+    local text = TipText()
+    if text ~= tipText then
+      tipText = text
+      GameTooltip:ClearLines()
+      FillTooltip(GameTooltip, true)
+      GameTooltip:Show()
+    end
   end
 end
 
