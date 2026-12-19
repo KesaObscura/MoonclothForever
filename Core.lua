@@ -84,18 +84,20 @@ end
 -- the places of this addon's code that led to an error (" < Core.lua:12 < Core.lua:34"), kept for Safe
 local trace
 local function Trace(err)
-  err = tostring(err)
   trace = ""
-  local stack = debugstack and debugstack(2, 8, 0) or debug and debug.traceback and debug.traceback("", 2)
+  err = tostring(err)
+  local stack = debugstack and debugstack(2, 12, 0) or debug and debug.traceback and debug.traceback("", 2)
   if type(stack) ~= "string" then return err end
-  local where, n = {}, 0
-  for file, line in stack:gmatch("([%w_]+%.lua)[\"%]]*:(%d+)") do
-    local at = file .. ":" .. line
-    if n < 3 and not err:find(at, 1, true) and where[#where] ~= at then
-      where[#where + 1], n = at, n + 1
+  local where = {}
+  for row in stack:gmatch("[^\n]+") do
+    if row:find("xpcall", 1, true) then break end -- the rest is how Safe was reached
+    local file, line = row:match("([%w_]+%.lua)[\"%]]*:(%d+): in")
+    if file then
+      local at = file .. ":" .. line
+      if #where < 3 and not err:find(at .. ":", 1, true) and where[#where] ~= at then where[#where + 1] = at end
     end
   end
-  if n > 0 then trace = " < " .. table.concat(where, " < ") end
+  if #where > 0 then trace = " < " .. table.concat(where, " < ") end
   return err
 end
 
