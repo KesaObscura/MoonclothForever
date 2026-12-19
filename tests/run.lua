@@ -136,7 +136,7 @@ test("the toc matches the code and the files", function()
   eq(toc:match("## Interface: ([^\n]*)"), "16001, 16002", "interface: the live client and the 1.60.2 test server")
   eq(toc:match("## Title: ([^\n]*)"), "|cffe6cc80Mooncloth Forever|r", "title in the chat prefix's colour")
   ok(not toc:find("## Title%-"), "a localized title would need the colour too")
-  ok(read("Core.lua"):find('PREFIX = "|cffe6cc80Mooncloth Forever|r', 1, true), "chat prefix and title share the colour")
+  ok(read("Core.lua"):find('local COLOR = "e6cc80"', 1, true), "chat prefix and title share the colour")
   ok(toc:find("## SavedVariables: MoonclothForeverDB", 1, true), "saved variables")
   ok(toc:sub(1, 3) ~= "\239\187\191" and not toc:find("\r"), "plain UTF-8 with Unix line ends")
   for file in toc:gmatch("\n([%w]+%.lua)") do read(file) end
@@ -935,6 +935,71 @@ both("/mcf show in a fight says the icon comes after it, when it hides in combat
   M.slash("show")
   ok(M.said(M.ns.L.shown) and not M.said(M.ns.L.shownFight), "combat off: " .. table.concat(M.chat, " / "))
   eq(icon().shown, true)
+end)
+
+both("an older entry of this tailor beside its own is folded in and never turns ready by itself", function()
+  stored("Tailor", M.server - 10, "")     -- left by a login without the surname, long ready
+  stored(ME(), M.server + DAY)
+  tailor(DAY)
+  M.login(root)
+  M.pass(70)
+  eq(MoonclothForeverDB.chars["Tailor-"], nil, "older entry kept")
+  ok(entry().readyAt > M.server, "own wait lost")
+  ok(not M.said(string.format(M.ns.L.nowReady, "Tailor")), "false ready: " .. table.concat(M.chat, " / "))
+  eq(icon().shown, false)
+end)
+
+both("an older entry with a later wait does not give it to the tailor's own entry", function()
+  stored("Tailor", M.server + 2 * DAY, "")
+  stored(ME(), M.server - 10)
+  tailor(nil)
+  M.login(root)
+  M.pass(15)
+  eq(MoonclothForeverDB.chars["Tailor-"], nil, "older entry kept")
+  ok(entry().readyAt <= M.server, "took the older entry's wait")
+  eq(icon().shown, true, "ready tailor")
+end)
+
+both("an icon hidden by another addon stays hidden until a new tailor is ready or /mcf show", function()
+  tailor(nil)
+  M.login(root)
+  M.pass(2)
+  eq(icon().shown, true)
+  icon():Hide()                          -- another addon hides it
+  M.pass(5)
+  eq(icon().shown, false, "shown again by itself")
+  M.chat = {}
+  M.slash("show")
+  eq(icon().shown, true, "/mcf show")
+  ok(M.said(M.ns.L.shown), "reply: " .. table.concat(M.chat, " / "))
+  icon():Hide()
+  M.pass(2)
+  MoonclothForever_OnCompartmentClick()
+  eq(icon().shown, true, "compartment click")
+  icon():Hide()
+  stored("Second", M.server + 3)
+  M.pass(5)
+  eq(icon().shown, true, "a newly ready tailor")
+end)
+
+both("an icon hidden by another addon stays hidden after a fight; /mcf show in the fight brings it after it", function()
+  tailor(nil)
+  M.login(root)
+  M.pass(2)
+  icon():Hide()
+  M.pass(2)
+  M.combat = true M.fire("PLAYER_REGEN_DISABLED")
+  M.pass(2)
+  M.combat = false M.fire("PLAYER_REGEN_ENABLED")
+  M.pass(2)
+  eq(icon().shown, false, "shown again after a fight")
+  M.combat = true M.fire("PLAYER_REGEN_DISABLED")
+  M.chat = {}
+  M.slash("show")
+  ok(M.said(M.ns.L.shownFight), "reply in the fight: " .. table.concat(M.chat, " / "))
+  M.combat = false M.fire("PLAYER_REGEN_ENABLED")
+  M.pass(2)
+  eq(icon().shown, true, "not back after the fight")
 end)
 
 both("/mcf show with nothing ready lists the tailors instead", function()
@@ -2755,6 +2820,9 @@ test("every command says its own text in every language, with nothing left unfor
     for _, k in ipairs({ "tipClick", "tipDrag", "tipHide", "tipForget" }) do ok(t:find(L[k], 1, true), loc .. " tooltip " .. k) end
     MoonclothForever_OnCompartmentEnter(nil, UIParent)
     ok(table.concat(M.tooltip, "\n"):find(L.cmpClick .. " | " .. L.cmpList, 1, true), loc .. " compartment")
+    local c = M.tipLeft["Mooncloth Forever"]
+    ok(c and math.abs(c[1] - 0xe6 / 255) < 1e-6 and math.abs(c[2] - 0xcc / 255) < 1e-6 and math.abs(c[3] - 0x80 / 255) < 1e-6,
+      loc .. " tooltip title in the addon's gold")
     M.book = false
     M.fire("SPELLS_CHANGED")
     M.chat = {}
@@ -2774,6 +2842,98 @@ test("the release zip holds only the addon's own files", function()
   for f in list:gmatch("[^\n]+") do if not f:match("/$") then got[#got + 1] = f end end
   table.sort(got)
   eq(table.concat(got, " "), table.concat(want, " "), "zip contents")
+end)
+
+test("two Forever tailors with one first name: the older entry of one never gives its wait to the other", function()
+  W.realm, M.realm = "", ""
+  stored("Tailor", M.server + 3 * DAY, "")        -- left by an early version of Tailor Needle
+  stored("Tailor Needle", M.server + 3 * DAY, "")
+  stored("Tailor Lumen", 0, "")
+  tailor(nil)                                      -- Lumen logs in, really ready
+  M.surname = "Lumen"
+  M.login(root)
+  M.pass(15)
+  W.realm = "Realm"
+  ok(MoonclothForeverDB.chars["Tailor Lumen-"].readyAt <= M.server, "Lumen took a wait not its own")
+  eq(icon().shown, true, "ready Lumen")
+  ok(MoonclothForeverDB.chars["Tailor-"], "the older entry of a namesake removed")
+end)
+
+test("two Forever tailors with one first name: one without an entry of its own does not take the older one", function()
+  W.realm, M.realm = "", ""
+  stored("Tailor", M.server + 3 * DAY, "")        -- Tailor Needle's, from an early version
+  stored("Tailor Needle", M.server + 3 * DAY, "")
+  tailor(nil)                                      -- Tailor Lumen, new to the addon, ready
+  M.surname = "Lumen"
+  M.login(root)
+  M.pass(15)
+  W.realm = "Realm"
+  local own = MoonclothForeverDB.chars["Tailor Lumen-"]
+  ok(not own or own.readyAt <= M.server, "Lumen took a wait not its own")
+  ok(MoonclothForeverDB.chars["Tailor-"], "the older entry of a namesake moved")
+end)
+
+test("two Forever tailors with one first name: a namesake saved without its realm still counts", function()
+  W.realm = "" M.realm = ""
+  stored("Tailor", M.server + 3 * DAY, "")
+  stored("Tailor Needle", M.server + 3 * DAY, "")
+  MoonclothForeverDB.chars["Tailor Needle-"].realm = nil
+  stored("Tailor Lumen", 0, "")
+  tailor(nil) M.surname = "Lumen"
+  M.login(root) M.pass(15)
+  W.realm = "Realm"
+  ok(icon().shown, "ready Lumen not shown")
+end)
+test("a forgotten namesake does not keep an older entry of this tailor listed as ready by itself", function()
+  W.realm = "" M.realm = ""
+  stored("Tailor", M.server - 10, "")
+  stored("Tailor Needle", M.server + DAY, "")
+  stored("Tailor Other", 0, "") MoonclothForeverDB.chars["Tailor Other-"].ignored = true
+  tailor(DAY) M.surname = "Needle"
+  M.login(root) M.pass(15)
+  W.realm = "Realm"
+  eq(MoonclothForeverDB.chars["Tailor-"], nil, "leftover kept; icon shown=" .. tostring(icon().shown))
+end)
+test("a longer first name that starts the same is no namesake: the older entry is folded in", function()
+  W.realm = "" M.realm = ""
+  stored("Tailor", M.server - 10, "")
+  stored("Tailor Needle", M.server + DAY, "")
+  stored("Tailorson Lumen", 0, "")
+  tailor(DAY) M.surname = "Needle"
+  M.login(root) M.pass(15)
+  W.realm = "Realm"
+  eq(MoonclothForeverDB.chars["Tailor-"], nil, "leftover kept")
+end)
+
+test("the older entry of a forgotten namesake does not give its wait to a ready tailor", function()
+  W.realm = "" M.realm = ""
+  stored("Tailor", M.server + 3 * DAY, "")
+  stored("Tailor Needle", M.server + 3 * DAY, "") MoonclothForeverDB.chars["Tailor Needle-"].ignored = true
+  stored("Tailor Lumen", 0, "")
+  tailor(nil) M.surname = "Lumen"
+  M.login(root) M.pass(15)
+  W.realm = "Realm"
+  ok(icon().shown, "ready Lumen not shown")
+end)
+test("a namesake on another realm does not keep the older entry from being folded in", function()
+  stored("Tailor", M.server - 10)
+  stored("Tailor Needle", M.server + DAY)
+  stored("Tailor Lumen", 0, "FarRealm")
+  tailor(DAY) M.surname = "Needle"
+  M.login(root) M.pass(15)
+  eq(MoonclothForeverDB.chars["Tailor-Realm"], nil, "leftover kept")
+end)
+test("a namesake saved without name and realm still counts", function()
+  W.realm = "" M.realm = ""
+  stored("Tailor", M.server + 3 * DAY, "")
+  stored("Tailor Needle", M.server + 3 * DAY, "")
+  MoonclothForeverDB.chars["Tailor Needle-"].name = nil
+  MoonclothForeverDB.chars["Tailor Needle-"].realm = nil
+  stored("Tailor Lumen", 0, "")
+  tailor(nil) M.surname = "Lumen"
+  M.login(root) M.pass(15)
+  W.realm = "Realm"
+  ok(icon().shown, "ready Lumen not shown")
 end)
 
 -- the Forever world: no realm name, a surname (N1) ------------------------------------------------

@@ -90,8 +90,8 @@ reloads and a computer restart; the icon comes within a second of the end of the
   general profession cooldown tracker: it knows Mooncloth and nothing else.
 - **Does it work in Classic Era, Anniversary or retail?** No. It is made for the WoW Forever
   client only (1.60.1, also the 1.60.2 test server).
-- **Where did the icon go?** It hides during a fight (`/mcf combat`) and after a Ctrl+right-click
-  (`/mcf show` brings it back). It goes out for good when the Mooncloth is made.
+- **Where did the icon go?** It hides during a fight (`/mcf combat`), after a Ctrl+right-click and
+  when another addon hides it (`/mcf show` brings it back). It goes out for good when the Mooncloth is made.
 - **I installed it and see nothing.** That is right as long as no tailor is ready. `/mcf` shows
   what it knows, `/mcf test` shows the icon.
 - **Two game accounts or two computers?** Each keeps its own list. A tailor that made its

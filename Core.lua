@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.0.5"
+ns.VERSION = "1.0.6"
 ns.BUILD = ("$Format:%h$"):match("^%x+$")
 ns.VERSION_TEXT = ns.VERSION .. (ns.BUILD and " (" .. ns.BUILD .. ")" or "")
 
@@ -18,7 +18,8 @@ local CONFIRM = 3                 -- times in a row the open window must show no
 local CALM = 60                   -- seconds the game must keep saying "no cooldown" before a wait ends early
 local MIN_TIME = 1.6e9            -- a clock reading before 2020 is not believed
 local SIZE = 44
-local PREFIX = "|cffe6cc80Mooncloth Forever|r: "
+local COLOR = "e6cc80"             -- the addon's colour: chat prefix, tooltip title, name in the addon list
+local PREFIX = "|cff" .. COLOR .. "Mooncloth Forever|r: "
 local DEFAULTS = { scale = 1, locked = false, combat = true, sound = false }
 
 local db, me, icon
@@ -33,6 +34,8 @@ local emptyScans = 0   -- times in a row the open window showed the recipe witho
 local winEmptyAt = 0   -- when the window began to show no cooldown
 local limit = FALLBACK_CD + DAY  -- no wait can be longer than this
 local wasReady, primed = {}, false
+local wanted             -- whether the icon was last meant to show
+local other              -- another addon hid the icon while it was meant to show: left hidden
 
 local floor, ceil, format = math.floor, math.ceil, string.format
 
@@ -131,22 +134,39 @@ local function ReadMe()
   realm = realm:gsub("[%s%-]", "") -- may stay empty: this game names no realm
   local full = name
   if type(surname) == "string" and not IsSecret(surname) and surname ~= "" then full = name .. " " .. surname end
-  me = { key = full .. "-" .. realm, name = full, realm = realm, old = {} }
+  me = { key = full .. "-" .. realm, name = full, first = name, realm = realm, old = {} }
   if full ~= name then me.old[#me.old + 1] = name .. "-" .. realm end
   if realm ~= "" then me.old[#me.old + 1] = full .. "-" end
 end
 
--- an entry under an older key moves to this character, once the game says it knows the recipe:
--- another character with the same first name does not take it over
+-- another tracked character with this first name: an entry under the first name alone may be its.
+-- A forgotten or gone one does not count
+local function Namesake()
+  local lead, tail = me.first .. " ", "-" .. me.realm
+  for k, c in pairs(db.chars) do
+    if k ~= me.key and type(c) == "table" and not c.ignored and not c.gone
+      and k:sub(1, #lead) == lead and k:sub(-#tail) == tail then
+      return true
+    end
+  end
+end
+
+-- an entry under an older key moves to this character, once the game says it knows the recipe.
+-- With an entry of its own, the older one is dropped (the own wait counts), so it cannot turn
+-- ready on its own later. An entry under the first name alone stays untouched while another
+-- tracked character has the same first name: it may be that one's
 local function Adopt()
-  if not me or db.chars[me.key] then return end
+  if not me then return end
   for _, before in ipairs(me.old) do
-    local c = db.chars[before]
-    if c then
+    local c, own = db.chars[before], db.chars[me.key]
+    if c and before == me.first .. "-" .. me.realm and Namesake() then
+      -- left as it is
+    elseif c and own then
+      db.chars[before], wasReady[before] = nil, nil -- the own entry is the newer one: its wait counts
+    elseif c then
       db.chars[me.key], db.chars[before] = c, nil
       c.name, c.realm = me.name, me.realm
       wasReady[me.key], wasReady[before] = wasReady[before], nil
-      return
     end
   end
 end
@@ -372,7 +392,7 @@ end
 
 -- tailors that became ready while playing: one chat line, one flash, one sound; ends a hiding
 local function Alert(names)
-  snoozed = false
+  snoozed, other, wanted = false, false, nil
   Say(format(L.nowReady, table.concat(names, ", ")))
   if icon and icon.flashAnim then icon.flashAnim:Stop() icon.flashAnim:Play() end
   Ring()
@@ -419,6 +439,7 @@ local function Update()
   primed = true
   if new then Alert(new) end
   if not icon then return count end
+  if wanted == true and not icon:IsShown() then other = true end
   local show = testMode or (count > 0 and not snoozed and not (db.combat and fight))
   if show then
     local text = first
@@ -429,10 +450,12 @@ local function Update()
       text = format(L.more, bare and names[bare] == 1 and bare or first, count - 1)
     end
     if icon.label:GetText() ~= text then icon.label:SetText(text) end
-    if not icon:IsShown() then icon:Show() end
+    -- shown when it is due, not every second: another addon that hides it on purpose is left alone
+    if not other and not icon:IsShown() then icon:Show() end
   else
     icon:Hide()
   end
+  wanted = show
   return count
 end
 
@@ -455,7 +478,7 @@ local function AnyForgotten()
 end
 
 local function FillTooltip(tt, hints)
-  tt:AddDoubleLine("Mooncloth Forever", "v" .. ns.VERSION_TEXT, 0.35, 0.85, 0.8, 1, 0.82, 0)
+  tt:AddDoubleLine("Mooncloth Forever", "v" .. ns.VERSION_TEXT, 0xe6 / 255, 0xcc / 255, 0x80 / 255, 0.7, 0.7, 0.7)
   local n = Rows(function(name, text, ready)
     if ready then tt:AddDoubleLine(name, text, 1, 1, 1, 0.2, 1, 0.2)
     else tt:AddDoubleLine(name, text, 1, 1, 1, 0.7, 0.7, 0.7) end
@@ -722,13 +745,13 @@ local function Slash(msg)
     PrintList()
   elseif cmd == "test" then
     if not icon then Say(L.noIcon) return end
-    testMode = not testMode
+    testMode, other, wanted = not testMode, false, nil
     Say(testMode and TestText() or L.testOff)
     if testMode then Ring() end
     Update()
   elseif cmd == "show" then
-    local was = snoozed
-    snoozed = false
+    local was = snoozed or other or (icon and wanted == true and not icon:IsShown())
+    snoozed, other, wanted = false, false, nil
     if was and (Update() or 0) > 0 then
       Say(db.combat and Fighting() and L.shownFight or L.shown)
     else
@@ -779,7 +802,7 @@ SlashCmdList["MOONCLOTHFOREVER"] = function(msg) Safe(Slash, msg) end
 function MoonclothForever_OnCompartmentClick()
   Safe(function()
     if not db then return end
-    snoozed = false -- a hidden icon comes back
+    snoozed, other, wanted = false, false, nil -- a hidden icon comes back
     Update()
     PrintList()
   end)

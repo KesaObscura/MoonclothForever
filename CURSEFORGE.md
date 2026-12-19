@@ -63,7 +63,7 @@ Mooncloth has a cooldown of about 4 days, easy to lose track of on an alt you ra
 - **Does it work in Classic Era, Anniversary or retail?** No. It is made for the WoW Forever client only (1.60.1, also the 1.60.2 test server).
 - **Why is my tailor not in the list?** Log in on that tailor. If it is still missing, open its Tailoring window once.
 - **I installed it and see nothing.** That is right as long as no tailor is ready. `/mcf` shows what it knows, `/mcf test` shows the icon.
-- **Where did the icon go?** It hides during a fight (switch that off with `/mcf combat`) and after a Ctrl+right-click (`/mcf show` brings it back). It goes out for good when the Mooncloth is made.
+- **Where did the icon go?** It hides during a fight (switch that off with `/mcf combat`) after a Ctrl+right-click and when another addon hides it (`/mcf show` brings it back). It goes out for good when the Mooncloth is made.
 - **Does it work across two game accounts or two computers?** No. Each game account on each computer keeps its own list. A tailor that made its Mooncloth on the other computer still shows as ready here until you log in on that tailor here. With two game windows of the same account open, the list follows the one you close last.
 - **A tailor I deleted, renamed or moved is still listed.** `/mcf forget Name Surname` takes it off the list.
 - **I took a tailor off the list by mistake.** Log in on it and type `/mcf add`.
@@ -76,6 +76,7 @@ Mooncloth has a cooldown of about 4 days, easy to lose track of on an alt you ra
 - **On the 1.60.2 test server (PTR):** loads without being marked out of date; the list and the icon work as on 1.60.1.
 - **The ready moment, live:** the icon comes within a second of the end of the game's own countdown, with its flash, sound and chat line; it hides in a fight and comes back after it, and goes out the moment the Mooncloth is made.
 - The icon, its tooltip, test mode, dragging, sizing and locking, with the Russian and the English game client.
+- An icon hidden by another addon stays hidden, also after a fight, until `/mcf show`; a tailor once saved without its surname shows only once.
 
 ## Updates
 
