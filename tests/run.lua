@@ -2724,6 +2724,7 @@ test("add after a fight moves a forgotten old entry instead of making a second o
   ok(MoonclothForeverDB.chars["Tailor-Realm"].ignored, "added in a fight")
   M.combat = false
   M.fire("PLAYER_REGEN_ENABLED")
+  M.cd = { M.uptime - 3 * DAY, 4 * DAY }
   M.slash("add")
   eq(MoonclothForeverDB.chars["Tailor-Realm"], nil, "old entry left behind")
   local c = MoonclothForeverDB.chars["Tailor Needle-Realm"]
@@ -3132,16 +3133,42 @@ both("/mcf forget and /mcf add read a wait again that the game no longer names",
   eq(icon().shown, true)
 end)
 
-both("/mcf add right after login keeps the stored wait: the game may name none yet", function()
+both("/mcf add right after login asks to try again: the game may name no wait yet", function()
   tailor(nil)
   stored(ME(), M.server + 3 * DAY)
   M.login(root)
   M.pass(3)
   M.slash("forget " .. ME())
+  M.chat = {}
   M.slash("add")
-  M.pass(2)
-  eq(icon().shown, false)
-  ok(entry().readyAt > M.server + 2 * DAY)
+  ok(M.said("in a moment"), table.concat(M.chat, " / "))
+  ok(entry().ignored and entry().readyAt > M.server + 2 * DAY)
+  M.pass(10)
+  M.slash("add")
+  eq(icon().shown, true)
+  M.reset()
+  MoonclothForeverDB = nil
+  tailor(nil)
+  MoonclothForeverDB = nil
+  M.login(root)
+  M.pass(3)
+  M.slash("add")
+  eq(entry(), nil, "a new tailor called ready too early")
+  M.cd = { M.uptime, 1.5 }
+  M.slash("add")
+  eq(entry(), nil, "called ready while another spell's short cooldown hid the answer")
+end)
+
+both("a short cooldown at the first reading does not leave a new tailor out", function()
+  tailor(nil)
+  MoonclothForeverDB = nil
+  M.login(root)
+  M.pass(10)
+  M.cd = { M.uptime, 6 }          -- another spell's short cooldown hides the recipe's own
+  M.pass(6)
+  M.cd = nil                      -- it ends without an event
+  M.pass(3)
+  ok(entry(), "never listed")
 end)
 
 both("/mcf add keeps a wait the game still names or does not answer for", function()
@@ -3153,8 +3180,13 @@ both("/mcf add keeps a wait the game still names or does not answer for", functi
   near(entry().readyAt, M.server + 2 * DAY - 30, 5)
   M.slash("forget " .. ME())
   M.secretCd = true
+  M.chat = {}
   M.slash("add")
+  ok(M.said("in a moment") and entry().ignored, "taken without an answer")
   near(entry().readyAt, M.server + 2 * DAY - 30, 5)
+  M.secretCd = false
+  M.slash("add")
+  ok(not entry().ignored)
 end)
 
 both("a tailor seen for the first time is not called ready before the game has had time to answer", function()
@@ -3257,13 +3289,76 @@ test("/mcf test takes on and off", function()
   eq(icon().shown, false)
 end)
 
+test("/mcf test off without a test leaves an icon hidden that another addon hid", function()
+  tailor(nil)
+  M.login(root)
+  M.pass(15)
+  icon():Hide()
+  M.pass(2)
+  M.slash("test off")
+  M.pass(2)
+  eq(icon().shown, false)
+  M.slash("test on")
+  icon():Hide()
+  M.pass(2)
+  M.slash("test on")
+  eq(icon().shown, true, "test on during a test says it is shown")
+end)
+
+both("/mcf add on a new tailor asks to try again while the game gives no answer", function()
+  tailor(nil)
+  MoonclothForeverDB = nil
+  M.secretCd = true
+  M.login(root)
+  M.pass(20)
+  M.chat = {}
+  M.slash("add")
+  eq(entry(), nil)
+  ok(M.said("in a moment"), table.concat(M.chat, " / "))
+  M.secretCd = false
+  M.pass(2)
+  ok(entry(), "listed by itself once the game answers")
+end)
+
+both("/mcf add takes the wait the open window names when the spell names none", function()
+  tailor(nil)
+  M.login(root)
+  M.pass(15)
+  M.open({ learned = true, cd = 3 * DAY })
+  M.pass(2)
+  M.slash("forget " .. ME())
+  M.slash("add")
+  M.pass(2)
+  eq(icon().shown, false)
+  near(entry().readyAt, M.server + 3 * DAY, 5)
+  M.close()
+  M.slash("forget " .. ME())
+  M.slash("add")
+  M.pass(2)
+  eq(icon().shown, false, "lost once the window was closed")
+end)
+
+both("a spell book proved wrong by the own window is not asked about each second", function()
+  tailor(nil)
+  M.login(root)
+  M.pass(15)
+  M.book = false
+  M.open({ learned = true })
+  M.fire("SPELLS_CHANGED")
+  M.pass(30)
+  M.close()
+  M.asked = nil
+  M.pass(20)
+  eq(M.asked, nil)
+end)
+
 test("the name under the icon stays on the screen too", function()
-  M.name, M.surname, M.book = "Bartholomew", "Winterbottom", true
+  M.name, M.surname, M.book = "Bartholomew", "Winterbottom-Longname", true
   M.login(root)
   M.pass(15)
   local i = icon().insets
   ok(i, "no room kept for the name")
-  local over = (#"Bartholomew Winterbottom" * 7 - 44) / 2
+  local over = (44 * 4 - 44) / 2 -- the name is cut at four icon widths
   near(i[1], -over, 1) near(i[2], over, 1) eq(i[3], 0)
   ok(i[4] <= -16, "room below")
   M.reset()

@@ -16,7 +16,7 @@ Mooncloth has a cooldown of about 4 days, easy to lose track of on an alt you ra
 
 ## Quick start: Mooncloth cooldown on every character
 
-1. Log in once on each tailor that can make Mooncloth.
+1. Log in once on each tailor that can make Mooncloth and stay on it for a quarter of a minute.
 2. Play any character of the same game account on the same computer.
 3. When a tailor is ready, the icon appears with its name. Make the Mooncloth and it goes out.
 4. Type `/mcf`, or hover the icon while it shows, for all your tailors and the time each one still has to wait.
@@ -68,8 +68,8 @@ Mooncloth has a cooldown of about 4 days, easy to lose track of on an alt you ra
 - **Where did the icon go?** It hides during a fight (switch that off with `/mcf combat`), after a Ctrl+right-click and when another addon hides it (`/mcf show` brings it back). Once the Mooncloth is made it goes out until the next one is ready, unless another tailor is ready too.
 - **Does it work across two game accounts or two computers?** No. Each game account on each computer keeps its own list. A tailor that made its Mooncloth on the other computer still shows as ready here until you log in on that tailor here. With two game windows of the same account open, the list follows the one you close last.
 - **A tailor I deleted, renamed or moved is still listed.** `/mcf forget Name Surname` takes it off the list.
-- **I took a tailor off the list by mistake.** Log in on it and type `/mcf add`.
-- **A tailor shows a wrong time.** Log in on it and wait a few seconds: the time is read again at every login. Does it still show a wait although it can make Mooncloth? On that tailor type `/mcf forget Name Surname`, then `/mcf add`.
+- **I took a tailor off the list by mistake.** Log in on it and type `/mcf add`. If that does not work, open its Tailoring window and type it again.
+- **A tailor shows a wrong time.** Log in on it and wait a quarter of a minute: the time is read again at every login. Does it still show a wait although it can make Mooncloth? On that tailor type `/mcf forget Name Surname`, then `/mcf add`.
 - **Does it make the Mooncloth for me?** No. It only tells you which tailor is ready.
 
 ## Tested so far
@@ -90,6 +90,7 @@ Something wrong or missing? Comment here or open an [issue on GitHub](https://gi
 
 - the version (hover the icon, or show it with `/mcf test`),
 - what `/mcf` lists,
+- the error line from the chat, if there was one,
 - what you expected instead.
 
 Playing in German, Russian, Spanish, French, Portuguese, Korean or Chinese and a text reads oddly? Tell us the better words.

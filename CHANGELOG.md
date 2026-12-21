@@ -7,7 +7,7 @@
 - The tailor's name under the icon stays on the screen at its edges
 - The white flash plays when the icon appears, not just before
 - `/mcf test on` and `/mcf test off` do what they say
-- Portuguese texts use the game's own name for Mooncloth, Lunatrama
+- Portuguese texts now call Mooncloth Lunatrama
 - The icon's tooltip no longer refreshes needlessly while you hover it
 - An error message in chat also names where in the addon it started, so a bug report says more
 - Text fixes in German, French, Spanish, Portuguese, Korean, Chinese and Russian

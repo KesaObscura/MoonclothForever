@@ -308,7 +308,11 @@ local function Refresh()
   if Fighting() then return end -- stays due until the fight is over
   dirty = false
   local left = SpellLeft()
-  if not left then emptyAt = nil return end -- an empty answer counts only next to another one
+  if not left then
+    emptyAt = nil -- an empty answer counts only next to another one
+    if not db.chars[me.key] and InBook() == true then dirty = true end -- a new tailor: asked again at once
+    return
+  end
   local book = InBook()
   -- the recipe list counts only while the spell book does not say no: it may still show a window
   -- that was somebody else's
@@ -443,7 +447,7 @@ end
 local function KeepOnScreen()
   local w = Call(icon.label.GetStringWidth, icon.label)
   local side = Num(w) and math.max(0, (math.min(w, SIZE * 4) - SIZE) / 2) or 0
-  icon:SetClampRectInsets(-side, side, 0, -18)
+  icon:SetClampRectInsets(-side, side, 0, -22)
 end
 
 -- tells about tailors that became ready, shows or hides the icon and names them under it
@@ -489,12 +493,11 @@ local function Update()
       local bare = first:match("^(%S+) ")
       text = format(L.more, bare and names[bare] == 1 and bare or first, count - 1)
     end
-    if icon.label:GetText() ~= text then
-      icon.label:SetText(text)
-      KeepOnScreen()
-    end
+    local fit = not icon:IsShown()
+    if icon.label:GetText() ~= text then icon.label:SetText(text) fit = true end
     -- shown when it is due, not every second: another addon that hides it on purpose is left alone
     if not other and not icon:IsShown() then icon:Show() end
+    if fit then KeepOnScreen() end
     if new and icon.flashAnim then icon.flashAnim:Stop() icon.flashAnim:Play() end -- seen only on a shown icon
   else
     icon:Hide()
@@ -778,10 +781,14 @@ local function Add(text)
   local left = SpellLeft()
   local book = InBook()
   if not (book == true or (book == nil and Learned()) or (left and left > 0) or OwnWindow()) then Say(L.addNone) return end
+  -- a wait can be read again only when the game answers, and just after login "none" may be too early
+  if ((left or 0) == 0 and Early()) or (not left and (not c or c.readyAt > (Now() or 0))) then Say(L.addLater) return end
   Adopt()
   c = Track(true)
-  if left == 0 and not Early() then c.readyAt = 0 end -- asked for by hand: the game's answer counts at once
+  -- asked for by hand: the game's answer counts at once, unless the own window named a wait
+  if left == 0 and not winWait then c.readyAt = 0 end
   wasReady[me.key] = true -- put back by hand: not announced
+  if windowOpen then scanDue = true end -- the open window may name a wait
   Say(format(L.added, c.name))
   Refresh()
   Update()
@@ -804,11 +811,11 @@ local function Slash(msg)
     PrintList()
   elseif cmd == "test" then
     if not icon then Say(L.noIcon) return end
-    local arg = rest:lower()
+    local arg, was = rest:lower(), testMode
     if arg == "on" or arg == "1" then testMode = true
     elseif arg == "off" or arg == "0" then testMode = false
     else testMode = not testMode end
-    other, wanted = false, nil
+    if testMode or was then other, wanted = false, nil end
     Say(testMode and TestText() or L.testOff)
     if testMode then Ring() end
     Update()
