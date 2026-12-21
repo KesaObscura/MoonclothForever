@@ -10,16 +10,21 @@ body:
     attributes:
       label: Addon version
       description: Hover the icon (or show it with /mcf test); the version is at the top of the tooltip.
-      placeholder: v1.0.4
+      placeholder: v1.x.x
     validations:
       required: true
   - type: textarea
     id: mcf
     attributes:
       label: What /mcf lists
-      description: Type /mcf and copy the lines, or add a screenshot of the chat.
+      description: Type /mcf and write down the lines, or add a screenshot. Please crop it to these lines, so nobody else's name or chat is in it; you may change your characters' names.
     validations:
       required: true
+  - type: input
+    id: error
+    attributes:
+      label: Error line from the chat, if there was one
+      description: The whole line that begins with "Something went wrong", also the numbers.
   - type: textarea
     id: expected
     attributes:

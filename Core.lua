@@ -246,6 +246,27 @@ local function Learned()
   return type(info) == "table" and info.learned == true
 end
 
+-- another profession's window says nothing about Mooncloth; without a number, professions are compared by name
+local function Text(v) return not IsSecret(v) and type(v) == "string" and v ~= "" and v or nil end
+local function OtherProfession(T)
+  local open, own = Call(T.GetBaseProfessionInfo), Call(T.GetProfessionInfoByRecipeID, SPELL)
+  if type(open) ~= "table" or type(own) ~= "table" then return false end
+  local id = Num(open.professionID) and open.professionID > 0 and open.professionID
+  if id and Num(own.professionID) then return id ~= own.professionID and id ~= own.parentProfessionID end
+  local name = Text(open.professionName)
+  local a, b = Text(own.professionName), Text(own.parentProfessionName)
+  if name and (a or b) then return name ~= a and name ~= b end
+  return false
+end
+
+-- the character's own profession window is open and shows the recipe as learned
+local function OwnWindow()
+  return windowOpen and Learned() and not OtherProfession(C_TradeSkillUI)
+end
+
+-- the first seconds after login: the game may not name a running cooldown yet
+local function Early() return not loginAt or GetTime() - loginAt < GRACE end
+
 local function BaseCooldown()
   local ms = Call(GetSpellBaseCooldown, SPELL)
   if Num(ms) and ms >= MIN_CD * 1000 then return ms / 1000 end
@@ -261,12 +282,14 @@ local function SetWait(left)
   if c then c.readyAt = now + ceil(left) + 1 end -- a second late rather than early
 end
 
--- the game names no cooldown for this character. A stored wait ends only when `sure`
+-- the game names no cooldown for this character. A stored wait ends only when `sure`; a new tailor
+-- is written down only when the game has had time to answer
 local function SetReady(sure)
   local c = db.chars[me.key]
   if c and c.ignored then return end
   local now = Now()
   if c and (not now or c.readyAt > now) and not sure then return end
+  if not c and Early() then return end
   Track().readyAt = 0
 end
 
@@ -302,33 +325,22 @@ local function Refresh()
   elseif c and not c.ignored then
     -- the spell book knew the recipe on this character before and now says it is gone
     if c.gone then return end
-    if c.book and book == false and loginAt and GetTime() - loginAt >= GRACE and not Foreign() then
+    if c.book and book == false and not Early() and not Foreign() then
       -- believed when the spell book still says so some seconds later; the entry is kept, hidden
       bookNoAt = bookNoAt or GetTime()
-      if GetTime() - bookNoAt >= GRACE then
+      if GetTime() - bookNoAt < GRACE then return end
+      if not OwnWindow() then
         c.gone = true
         wasReady[me.key] = nil
         Say(format(L.gone, c.name or me.key))
+        return
       end
-      return
+      c.book, bookNoAt = nil, nil -- the own open window shows it all the same: the spell book is wrong here
     end
     SetReady(Sure(c))
   end
   c = db.chars[me.key]
   if c and book == true then c.book = true end
-end
-
--- another profession's window says nothing about Mooncloth; without a number, professions are compared by name
-local function Text(v) return not IsSecret(v) and type(v) == "string" and v ~= "" and v or nil end
-local function OtherProfession(T)
-  local open, own = Call(T.GetBaseProfessionInfo), Call(T.GetProfessionInfoByRecipeID, SPELL)
-  if type(open) ~= "table" or type(own) ~= "table" then return false end
-  local id = Num(open.professionID) and open.professionID > 0 and open.professionID
-  if id and Num(own.professionID) then return id ~= own.professionID and id ~= own.parentProfessionID end
-  local name = Text(open.professionName)
-  local a, b = Text(own.professionName), Text(own.parentProfessionName)
-  if name and (a or b) then return name ~= a and name ~= b end
-  return false
 end
 
 -- the character's own open profession window: is Mooncloth in it, and is it on cooldown
@@ -412,11 +424,10 @@ local function Ring()
   end
 end
 
--- tailors that became ready while playing: one chat line, one flash, one sound; ends a hiding
+-- tailors that became ready while playing: one chat line and one sound; ends a hiding
 local function Alert(names)
   snoozed, other, wanted = false, false, nil
   Say(format(L.nowReady, table.concat(names, ", ")))
-  if icon and icon.flashAnim then icon.flashAnim:Stop() icon.flashAnim:Play() end
   Ring()
 end
 
@@ -426,6 +437,13 @@ local function ReadyAt(c, now)
   local at = now + limit - DAY
   if fromServer then c.readyAt = at end
   return at
+end
+
+-- the name under the icon stays on the screen like the icon itself
+local function KeepOnScreen()
+  local w = Call(icon.label.GetStringWidth, icon.label)
+  local side = Num(w) and math.max(0, (math.min(w, SIZE * 4) - SIZE) / 2) or 0
+  icon:SetClampRectInsets(-side, side, 0, -18)
 end
 
 -- tells about tailors that became ready, shows or hides the icon and names them under it
@@ -461,7 +479,7 @@ local function Update()
   primed = true
   if new then Alert(new) end
   if not icon then return count end
-  if wanted == true and not icon:IsShown() then other = true end
+  if icon:IsShown() then other = false elseif wanted == true then other = true end
   local show = testMode or (count > 0 and not snoozed and not (db.combat and fight))
   if show then
     local text = first
@@ -471,9 +489,13 @@ local function Update()
       local bare = first:match("^(%S+) ")
       text = format(L.more, bare and names[bare] == 1 and bare or first, count - 1)
     end
-    if icon.label:GetText() ~= text then icon.label:SetText(text) end
+    if icon.label:GetText() ~= text then
+      icon.label:SetText(text)
+      KeepOnScreen()
+    end
     -- shown when it is due, not every second: another addon that hides it on purpose is left alone
     if not other and not icon:IsShown() then icon:Show() end
+    if new and icon.flashAnim then icon.flashAnim:Stop() icon.flashAnim:Play() end -- seen only on a shown icon
   else
     icon:Hide()
   end
@@ -755,9 +777,10 @@ local function Add(text)
   if c and not c.ignored and not c.gone then Say(format(L.addAlready, c.name or me.name)) return end
   local left = SpellLeft()
   local book = InBook()
-  if not (book == true or (book == nil and Learned()) or (left and left > 0)) then Say(L.addNone) return end
+  if not (book == true or (book == nil and Learned()) or (left and left > 0) or OwnWindow()) then Say(L.addNone) return end
   Adopt()
   c = Track(true)
+  if left == 0 and not Early() then c.readyAt = 0 end -- asked for by hand: the game's answer counts at once
   wasReady[me.key] = true -- put back by hand: not announced
   Say(format(L.added, c.name))
   Refresh()
@@ -781,7 +804,11 @@ local function Slash(msg)
     PrintList()
   elseif cmd == "test" then
     if not icon then Say(L.noIcon) return end
-    testMode, other, wanted = not testMode, false, nil
+    local arg = rest:lower()
+    if arg == "on" or arg == "1" then testMode = true
+    elseif arg == "off" or arg == "0" then testMode = false
+    else testMode = not testMode end
+    other, wanted = false, nil
     Say(testMode and TestText() or L.testOff)
     if testMode then Ring() end
     Update()
@@ -901,7 +928,10 @@ local function OnEvent(_, event, a, _, c)
     loginAt = GetTime()
     limit = math.max(BaseCooldown(), FALLBACK_CD) + DAY
     C_Timer.NewTicker(1, function() Safe(Tick) end)
-    C_Timer.After(GRACE + 2, function() dirty = true end) -- the game may answer only a moment after login
+    C_Timer.After(GRACE + 2, function() -- the game may answer only a moment after login
+      dirty = true
+      if me and not db.chars[me.key] then scanDue = true end -- a new tailor in an open window
+    end)
     Safe(CreateIcon)
     Safe(Refresh)
     Safe(Update)

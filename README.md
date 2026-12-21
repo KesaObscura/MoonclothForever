@@ -46,7 +46,7 @@ made. Type `/mcf` for the **Mooncloth timer** of every tailor.
 - **Sound** when a tailor becomes ready while you play (off by default).
 - **Move, resize, lock.** Ctrl+drag it anywhere.
 - English, Deutsch, Русский, Español, Français, Português, 한국어, 简体中文, 繁體中文
-  (Mondstoff, Луноткань, Tela lunar, Étoffe lunaire, Tecido Lunar, 달빛 옷감, 月布).
+  (Mondstoff, Луноткань, Tela lunar, Étoffe lunaire, Lunatrama, 달빛 옷감, 月布).
 
 ## Install
 
@@ -79,7 +79,7 @@ reloads and a computer restart; the icon comes within a second of the end of the
 | `/mcf add` | Put the character you are playing back on the list (it must know Mooncloth) |
 | `/mcf help` | Show the commands |
 
-`lock`, `combat` and `sound` also take `on` or `off`, for example `/mcf sound on`.
+`test`, `lock`, `combat` and `sound` also take `on` or `off`, for example `/mcf sound on`.
 
 ## FAQ: Mooncloth cooldown in WoW Forever
 
@@ -91,7 +91,8 @@ reloads and a computer restart; the icon comes within a second of the end of the
 - **Does it work in Classic Era, Anniversary or retail?** No. It is made for the WoW Forever
   client only (1.60.1, also the 1.60.2 test server).
 - **Where did the icon go?** It hides during a fight (`/mcf combat`), after a Ctrl+right-click and
-  when another addon hides it (`/mcf show` brings it back). It goes out for good when the Mooncloth is made.
+  when another addon hides it (`/mcf show` brings it back). Once
+  the Mooncloth is made it goes out until the next one is ready, unless another tailor is ready too.
 - **I installed it and see nothing.** That is right as long as no tailor is ready. `/mcf` shows
   what it knows, `/mcf test` shows the icon.
 - **Two game accounts or two computers?** Each keeps its own list. A tailor that made its
@@ -99,10 +100,12 @@ reloads and a computer restart; the icon comes within a second of the end of the
   With two game windows of the same account open, the list follows the one you close last.
 - **A tailor I deleted, renamed or moved is still listed.** `/mcf forget Name Surname` takes it off the list.
 - **I took a tailor off the list by mistake.** Log in on it and type `/mcf add`.
-- **Why is my tailor not in the list?** Log in on that tailor. If it is still missing, open its
-  Tailoring window once.
+- **Why is my tailor not in the list?** Log in on that tailor and stay on it for a
+  quarter of a minute. If it is still missing, open its Tailoring window once.
 - **Does it make the Mooncloth for me?** No. It only tells you which tailor is ready.
-- **A tailor shows a wrong time.** Log in on it: the time is read again at every login.
+- **A tailor shows a wrong time.** Log in on it and wait a few seconds: the time is read again at
+  every login. Does it still show a wait although it can make Mooncloth? On that tailor type
+  `/mcf forget Name Surname`, then `/mcf add`.
 
 ## Updates
 
@@ -118,6 +121,7 @@ prefer. Please add:
 
 - the version (hover the icon, or show it with `/mcf test`),
 - what `/mcf` lists,
+- the error line from the chat, if there was one,
 - what you expected instead.
 
 Playing in German, Russian, Spanish, French, Portuguese, Korean or Chinese and a text reads oddly?
