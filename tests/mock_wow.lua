@@ -1,6 +1,7 @@
 -- Minimal World of Warcraft: Forever mock for headless tests (Lua 5.1).
 -- A secret value may be stored and passed on; comparing, arithmetic, concatenation and indexing
--- raise. Limit: `secret == number` does not raise in Lua 5.1 (different types).
+-- raise, and `type` names the type of the value inside. Limits: `secret == number` does not raise in
+-- Lua 5.1 (different types), nor does `if secret then`.
 -- Widgets know only the methods listed below: a misspelt or missing method raises, as in the game.
 local M = {}
 local SECRET = setmetatable({}, { __mode = "k" })
@@ -13,6 +14,11 @@ function M.secret(v)
   mt.__index = raise
   SECRET[p] = v
   return p
+end
+local rawtype = type
+function type(...)
+  if select("#", ...) > 0 and SECRET[(...)] ~= nil then return rawtype(SECRET[(...)]) end
+  return rawtype(...)
 end
 function issecretvalue(v) return SECRET[v] ~= nil end
 
@@ -31,6 +37,9 @@ function M.reset()
   M.learnedAnywhere = false -- the recipe is reported as learned also without the window
   M.secretCd = false    -- the game keeps cooldowns to itself although there is no fight
   M.raising = false     -- every game call about spells and professions fails
+  M.windowFails = false -- only the window's cooldown call fails
+  M.foreignFails = false -- only the call that asks for a linked window fails
+  M.npc, M.member = false, false -- the window is an NPC's / a guild member's
   M.oldClient = false   -- a client that lacks the newer events and extras
   M.secretName = false
   M.noAnimations = false -- the client fails to make animations
@@ -110,19 +119,19 @@ local function install()
   C_TradeSkillUI = {
     GetRecipeInfo = function(id) if M.raising then error("blocked") end if id == 18560 and (w or M.learnedAnywhere) then return { learned = learned() } end end,
     GetRecipeCooldown = function(id)
-      if M.raising then error("blocked") end
+      if M.raising or M.windowFails then error("blocked") end
       if M.secretCd or M.combat then return M.secret(0) end
       if id == 18560 and w then return w.cd end
     end,
     IsTradeSkillReady = function() return not w or w.ready ~= false end,
     GetChildProfessionInfo = function() return { professionID = 0 } end,
-    IsTradeSkillLinked = function() return w and w.linked or false end,
+    IsTradeSkillLinked = function() if M.foreignFails then error("blocked") end return w and w.linked or false end,
     IsTradeSkillGuild = function() return w and w.guild or false end,
-    IsNPCCrafting = function() return false end,
+    IsNPCCrafting = function() return M.npc end,
     GetBaseProfessionInfo = function() if w then return { professionID = w.profession or 197, professionName = w.name or "Tailoring" } end end,
     GetProfessionInfoByRecipeID = function(id) if id == 18560 then return { professionID = 2948, parentProfessionID = 197, professionName = "Classic Tailoring", parentProfessionName = "Tailoring" } end end,
   }
-  if not M.oldClient then C_TradeSkillUI.IsTradeSkillGuildMember = function() return false end end
+  if not M.oldClient then C_TradeSkillUI.IsTradeSkillGuildMember = function() return M.member end end
 end
 
 local POINTS = { TOPLEFT = 1, TOP = 1, TOPRIGHT = 1, LEFT = 1, CENTER = 1, RIGHT = 1,
@@ -143,7 +152,8 @@ local REGION = {
   Show = function(self) if not self.shown then self.shown = true if self.scripts.OnShow then self.scripts.OnShow(self) end end end,
   Hide = function(self) if self.shown then self.shown = false if self.scripts.OnHide then self.scripts.OnHide(self) end end end,
   IsShown = function(self) return self.shown end,
-  SetPoint = setPoint, SetAllPoints = nop, SetSize = nop,
+  SetPoint = setPoint, SetAllPoints = function(self) self.fills = true end,
+  SetSize = function(self, w, h) self.size = { w, h } end,
   ClearAllPoints = function(self) self.point, self.points = nil, nil end,
   GetCenter = function(self) if self.center then return self.center[1], self.center[2] end end,
 }
@@ -158,10 +168,11 @@ local METHODS = {
     SetScale = function(self, s) if type(s) ~= "number" or s <= 0 then error("SetScale: bad scale") end self.scale = s end,
     GetScale = function(self) return self.scale or 1 end,
     SetFrameStrata = function(self, s) self.strata = s end,
-    SetClampedToScreen = function(self, c) self.clamped = c end, SetMovable = nop, EnableMouse = nop,
-    RegisterForDrag = nop,
+    SetClampedToScreen = function(self, c) self.clamped = c end, SetMovable = function(self, v) self.movable = v end,
+    EnableMouse = function(self, v) self.mouse = v end, RegisterForDrag = function(self, b) self.drag = b end,
+    SetClampRectInsets = function(self, l, r, t, b) self.insets = { l, r, t, b } end,
     RegisterForClicks = function(self, ...) self.clicks = { ... } end,
-    StartMoving = function(self) self.moving = true end,
+    StartMoving = function(self) if not self.movable then error("StartMoving: not movable") end self.moving = true end,
     StopMovingOrSizing = function(self) self.moving = false end,
   },
   Texture = { SetColorTexture = function(self, r, g, b, a) self.color = { r, g, b, a } end,
@@ -169,10 +180,11 @@ local METHODS = {
     SetBlendMode = function(self, m) self.blend = m end, SetAlpha = function(self, a) self.alpha = a end,
     SetTexture = function(self, t) self.texture = t end },
   FontString = { SetFontObject = nop, SetWidth = nop, SetWordWrap = nop,
-    SetText = function(self, t) self.text = t end, GetText = function(self) return self.text end },
+    SetText = function(self, t) self.text = t end, GetText = function(self) return self.text end,
+    GetStringWidth = function(self) return #(self.text or "") * 7 end }, -- about 7 units a letter
   AnimationGroup = { SetLooping = function(self, l) self.looping = l end,
     SetScript = function(self, k, f) self.scripts[k] = f end,
-    Play = function(self) self.playing = true self.played = (self.played or 0) + 1 end,
+    Play = function(self) self.playing = true self.playedHidden = M.ns and M.ns.icon and not M.ns.icon.shown self.played = (self.played or 0) + 1 end,
     Stop = function(self) self.playing = false end },
   Animation = { SetFromAlpha = function(self, a) self.from = a end, SetToAlpha = function(self, a) self.to = a end,
     SetDuration = function(self, d) self.duration = d end },
@@ -219,8 +231,8 @@ GameTooltip = {
     M.tipColor[a] = { r, g, bl }
     M.tipLeft[a] = { lr, lg, lb }
   end,
-  Show = nop,
-  ClearLines = function() M.tooltip = {} end,
+  Show = function() M.tipShown = true end,
+  ClearLines = function() M.tooltip, M.cleared = {}, (M.cleared or 0) + 1 end,
   Hide = function() M.tipOwner = nil end,
   IsOwned = function(_, f) return M.tipOwner == f end,
 }

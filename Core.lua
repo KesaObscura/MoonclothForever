@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.0.6"
+ns.VERSION = "1.0.7"
 ns.BUILD = ("$Format:%h$"):match("^%x+$")
 ns.VERSION_TEXT = ns.VERSION .. (ns.BUILD and " (" .. ns.BUILD .. ")" or "")
 
@@ -81,15 +81,37 @@ local function Now()
   return goodNow
 end
 
+-- the places of this addon's code that led to an error (" < Core.lua:12 < Core.lua:34"), kept for Safe
+local trace
+local function Trace(err)
+  trace = ""
+  err = tostring(err)
+  local stack = debugstack and debugstack(2, 12, 0) or debug and debug.traceback and debug.traceback("", 2)
+  if type(stack) ~= "string" then return err end
+  local where = {}
+  for row in stack:gmatch("[^\n]+") do
+    if row:find("xpcall", 1, true) then break end -- the rest is how Safe was reached
+    local file, line = row:match("([%w_]+%.lua)[\"%]]*:(%d+): in")
+    if file then
+      local at = file .. ":" .. line
+      if #where < 3 and not err:find(at .. ":", 1, true) and where[#where] ~= at then where[#where + 1] = at end
+    end
+  end
+  if #where > 0 then trace = " < " .. table.concat(where, " < ") end
+  return err
+end
+
 -- runs `f`; an error is told in chat once per text, at most a few, instead of stopping the addon
 local told, nTold = {}, 0
 local function Safe(f, ...)
-  local ok, err = pcall(f, ...)
+  local args, count = { ... }, select("#", ...)
+  trace = nil
+  local ok, err = xpcall(function() return f(unpack(args, 1, count)) end, Trace)
   if not ok then
     err = tostring(err)
     if not told[err] and nTold < 5 then
       told[err], nTold = true, nTold + 1
-      Say(format(L.failed, err))
+      Say(format(L.failed, err .. (trace or "")))
     end
   end
   return ok
@@ -224,6 +246,27 @@ local function Learned()
   return type(info) == "table" and info.learned == true
 end
 
+-- another profession's window says nothing about Mooncloth; without a number, professions are compared by name
+local function Text(v) return not IsSecret(v) and type(v) == "string" and v ~= "" and v or nil end
+local function OtherProfession(T)
+  local open, own = Call(T.GetBaseProfessionInfo), Call(T.GetProfessionInfoByRecipeID, SPELL)
+  if type(open) ~= "table" or type(own) ~= "table" then return false end
+  local id = Num(open.professionID) and open.professionID > 0 and open.professionID
+  if id and Num(own.professionID) then return id ~= own.professionID and id ~= own.parentProfessionID end
+  local name = Text(open.professionName)
+  local a, b = Text(own.professionName), Text(own.parentProfessionName)
+  if name and (a or b) then return name ~= a and name ~= b end
+  return false
+end
+
+-- the character's own profession window is open and shows the recipe as learned
+local function OwnWindow()
+  return windowOpen and Learned() and not OtherProfession(C_TradeSkillUI)
+end
+
+-- the first seconds after login: the game may not name a running cooldown yet
+local function Early() return not loginAt or GetTime() - loginAt < GRACE end
+
 local function BaseCooldown()
   local ms = Call(GetSpellBaseCooldown, SPELL)
   if Num(ms) and ms >= MIN_CD * 1000 then return ms / 1000 end
@@ -239,12 +282,14 @@ local function SetWait(left)
   if c then c.readyAt = now + ceil(left) + 1 end -- a second late rather than early
 end
 
--- the game names no cooldown for this character. A stored wait ends only when `sure`
+-- the game names no cooldown for this character. A stored wait ends only when `sure`; a new tailor
+-- is written down only when the game has had time to answer
 local function SetReady(sure)
   local c = db.chars[me.key]
   if c and c.ignored then return end
   local now = Now()
   if c and (not now or c.readyAt > now) and not sure then return end
+  if not c and Early() then return end
   Track().readyAt = 0
 end
 
@@ -263,7 +308,11 @@ local function Refresh()
   if Fighting() then return end -- stays due until the fight is over
   dirty = false
   local left = SpellLeft()
-  if not left then emptyAt = nil return end -- an empty answer counts only next to another one
+  if not left then
+    emptyAt = nil -- an empty answer counts only next to another one
+    if not db.chars[me.key] and InBook() == true then dirty = true end -- a new tailor: asked again at once
+    return
+  end
   local book = InBook()
   -- the recipe list counts only while the spell book does not say no: it may still show a window
   -- that was somebody else's
@@ -280,33 +329,22 @@ local function Refresh()
   elseif c and not c.ignored then
     -- the spell book knew the recipe on this character before and now says it is gone
     if c.gone then return end
-    if c.book and book == false and loginAt and GetTime() - loginAt >= GRACE and not Foreign() then
+    if c.book and book == false and not Early() and not Foreign() then
       -- believed when the spell book still says so some seconds later; the entry is kept, hidden
       bookNoAt = bookNoAt or GetTime()
-      if GetTime() - bookNoAt >= GRACE then
+      if GetTime() - bookNoAt < GRACE then return end
+      if not OwnWindow() then
         c.gone = true
         wasReady[me.key] = nil
         Say(format(L.gone, c.name or me.key))
+        return
       end
-      return
+      c.book, bookNoAt = nil, nil -- the own open window shows it all the same: the spell book is wrong here
     end
     SetReady(Sure(c))
   end
   c = db.chars[me.key]
   if c and book == true then c.book = true end
-end
-
--- another profession's window says nothing about Mooncloth; without a number, professions are compared by name
-local function Text(v) return not IsSecret(v) and type(v) == "string" and v ~= "" and v or nil end
-local function OtherProfession(T)
-  local open, own = Call(T.GetBaseProfessionInfo), Call(T.GetProfessionInfoByRecipeID, SPELL)
-  if type(open) ~= "table" or type(own) ~= "table" then return false end
-  local id = Num(open.professionID) and open.professionID > 0 and open.professionID
-  if id and Num(own.professionID) then return id ~= own.professionID and id ~= own.parentProfessionID end
-  local name = Text(open.professionName)
-  local a, b = Text(own.professionName), Text(own.parentProfessionName)
-  if name and (a or b) then return name ~= a and name ~= b end
-  return false
 end
 
 -- the character's own open profession window: is Mooncloth in it, and is it on cooldown
@@ -390,11 +428,10 @@ local function Ring()
   end
 end
 
--- tailors that became ready while playing: one chat line, one flash, one sound; ends a hiding
+-- tailors that became ready while playing: one chat line and one sound; ends a hiding
 local function Alert(names)
   snoozed, other, wanted = false, false, nil
   Say(format(L.nowReady, table.concat(names, ", ")))
-  if icon and icon.flashAnim then icon.flashAnim:Stop() icon.flashAnim:Play() end
   Ring()
 end
 
@@ -404,6 +441,13 @@ local function ReadyAt(c, now)
   local at = now + limit - DAY
   if fromServer then c.readyAt = at end
   return at
+end
+
+-- the name under the icon stays on the screen like the icon itself
+local function KeepOnScreen()
+  local w = Call(icon.label.GetStringWidth, icon.label)
+  local side = Num(w) and math.max(0, (math.min(w, SIZE * 4) - SIZE) / 2) or 0
+  icon:SetClampRectInsets(-side, side, 0, -22)
 end
 
 -- tells about tailors that became ready, shows or hides the icon and names them under it
@@ -439,7 +483,7 @@ local function Update()
   primed = true
   if new then Alert(new) end
   if not icon then return count end
-  if wanted == true and not icon:IsShown() then other = true end
+  if icon:IsShown() then other = false elseif wanted == true then other = true end
   local show = testMode or (count > 0 and not snoozed and not (db.combat and fight))
   if show then
     local text = first
@@ -449,9 +493,12 @@ local function Update()
       local bare = first:match("^(%S+) ")
       text = format(L.more, bare and names[bare] == 1 and bare or first, count - 1)
     end
-    if icon.label:GetText() ~= text then icon.label:SetText(text) end
+    local fit = not icon:IsShown()
+    if icon.label:GetText() ~= text then icon.label:SetText(text) fit = true end
     -- shown when it is due, not every second: another addon that hides it on purpose is left alone
     if not other and not icon:IsShown() then icon:Show() end
+    if fit then KeepOnScreen() end
+    if new and icon.flashAnim then icon.flashAnim:Stop() icon.flashAnim:Play() end -- seen only on a shown icon
   else
     icon:Hide()
   end
@@ -526,10 +573,24 @@ local function Snooze()
   Update()
 end
 
+-- the icon's tooltip as one text: it is drawn again only when this changes
+local sig = {}
+local SIG = {
+  AddLine = function(_, a) sig[#sig + 1] = tostring(a) end,
+  AddDoubleLine = function(_, a, b) sig[#sig + 1] = tostring(a) .. "\t" .. tostring(b) end,
+}
+local tipText
+local function TipText()
+  sig = {}
+  FillTooltip(SIG, true)
+  return table.concat(sig, "\n")
+end
+
 local function ShowTip(self)
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   FillTooltip(GameTooltip, true)
   GameTooltip:Show()
+  tipText = TipText()
 end
 
 local function TipIsMine()
@@ -719,10 +780,15 @@ local function Add(text)
   if c and not c.ignored and not c.gone then Say(format(L.addAlready, c.name or me.name)) return end
   local left = SpellLeft()
   local book = InBook()
-  if not (book == true or (book == nil and Learned()) or (left and left > 0)) then Say(L.addNone) return end
+  if not (book == true or (book == nil and Learned()) or (left and left > 0) or OwnWindow()) then Say(L.addNone) return end
+  -- a wait can be read again only when the game answers, and just after login "none" may be too early
+  if ((left or 0) == 0 and Early()) or (not left and (not c or c.readyAt > (Now() or 0))) then Say(L.addLater) return end
   Adopt()
   c = Track(true)
+  -- asked for by hand: the game's answer counts at once, unless the own window named a wait
+  if left == 0 and not winWait then c.readyAt = 0 end
   wasReady[me.key] = true -- put back by hand: not announced
+  if windowOpen then scanDue = true end -- the open window may name a wait
   Say(format(L.added, c.name))
   Refresh()
   Update()
@@ -745,7 +811,11 @@ local function Slash(msg)
     PrintList()
   elseif cmd == "test" then
     if not icon then Say(L.noIcon) return end
-    testMode, other, wanted = not testMode, false, nil
+    local arg, was = rest:lower(), testMode
+    if arg == "on" or arg == "1" then testMode = true
+    elseif arg == "off" or arg == "0" then testMode = false
+    else testMode = not testMode end
+    if testMode or was then other, wanted = false, nil end
     Say(testMode and TestText() or L.testOff)
     if testMode then Ring() end
     Update()
@@ -832,9 +902,13 @@ local function Tick()
   if dirty then Refresh() end
   Update()
   if icon and icon:IsShown() and TipIsMine() and not Fighting() then
-    GameTooltip:ClearLines()
-    FillTooltip(GameTooltip, true)
-    GameTooltip:Show()
+    local text = TipText()
+    if text ~= tipText then
+      tipText = text
+      GameTooltip:ClearLines()
+      FillTooltip(GameTooltip, true)
+      GameTooltip:Show()
+    end
   end
 end
 
@@ -861,7 +935,10 @@ local function OnEvent(_, event, a, _, c)
     loginAt = GetTime()
     limit = math.max(BaseCooldown(), FALLBACK_CD) + DAY
     C_Timer.NewTicker(1, function() Safe(Tick) end)
-    C_Timer.After(GRACE + 2, function() dirty = true end) -- the game may answer only a moment after login
+    C_Timer.After(GRACE + 2, function() -- the game may answer only a moment after login
+      dirty = true
+      if me and not db.chars[me.key] then scanDue = true end -- a new tailor in an open window
+    end)
     Safe(CreateIcon)
     Safe(Refresh)
     Safe(Update)
