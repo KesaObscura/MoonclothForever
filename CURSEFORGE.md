@@ -79,6 +79,7 @@ Mooncloth has a cooldown of about 4 days, easy to lose track of on an alt you ra
 - **The ready moment, live:** the icon comes within a second of the end of the game's own countdown, with its flash, sound and chat line; it hides in a fight and comes back after it, and goes out the moment the Mooncloth is made.
 - The icon, its tooltip, test mode, dragging, sizing and locking, with the Russian and the English game client.
 - An icon hidden by another addon stays hidden, also after a fight, until `/mcf show`; a tailor once saved without its surname shows only once.
+- A tailor with a wrong wait set right with `/mcf forget Name Surname` and `/mcf add`; the tailor's name stays readable at the edges of the screen; the icon comes back after a fight once another addon has hidden and shown it.
 
 ## Updates
 
