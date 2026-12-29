@@ -1439,6 +1439,68 @@ both("a hiding ended by another tailor does not come back for the first one", fu
   eq(icon().shown, true, "Alice hidden again")
 end)
 
+both("a login on a hidden tailor says once that its icon is hidden; other characters and shown ones do not", function()
+  local function count()
+    local n = 0
+    for _, l in ipairs(M.chat) do if l:find(M.ns.L.listHidden, 1, true) then n = n + 1 end end
+    return n
+  end
+  local function login(secs) M.chat = {} M.login(root) M.pass(secs or 40) return count() end
+  tailor(nil)
+  eq(login(), 0, "not hidden")
+  M.slash("hide")
+  M.pass(20)
+  eq(count(), 0, "said right after the hiding")
+  eq(login(5), 0, "too early")
+  M.pass(40)
+  eq(count(), 1, "hidden tailor")
+  alt()
+  eq(login(), 0, "another character")
+  M.name, M.book = "Tailor", true
+  M.combat = true
+  eq(login(), 0, "in a fight")
+  M.combat = false M.fire("PLAYER_REGEN_ENABLED")
+  M.pass(5)
+  eq(count(), 1, "after the fight")
+  M.chat = {}
+  M.login(root)
+  M.slash("test")
+  M.pass(20)
+  eq(count(), 0, "in test mode")
+  M.slash("test")
+  M.pass(2)
+  eq(count(), 1, "after the test")
+  M.slash("show")
+  eq(login(3), 0, "shown again")
+  M.slash("hide")
+  M.pass(40)
+  eq(count(), 0, "said again although hidden a moment ago")
+  M.cd = { M.uptime, 4 * DAY }
+  eq(login(), 0, "made meanwhile")
+  stored("Second", M.server - 10)
+  alt()
+  M.login(root)
+  M.pass(2)
+  M.slash("hide")
+  ok(MoonclothForeverDB.chars["Second-" .. W.realm].hid, "not hidden")
+  tailor(DAY)
+  eq(login(), 0, "a waiting tailor while another one is hidden")
+end)
+
+both("a forgotten tailor is not reminded of another one's hidden icon", function()
+  tailor(nil)
+  stored("Second", M.server - 10)
+  M.login(root)
+  M.pass(15)
+  M.slash("hide")
+  M.slash("forget " .. ME())
+  M.chat = {}
+  M.login(root)
+  M.pass(30)
+  eq(icon().shown, false)
+  ok(not M.said(M.ns.L.listHidden), table.concat(M.chat, " / "))
+end)
+
 test("two spaces between the names are one", function()
   alt()
   stored("Tailor Needle", M.server + DAY)

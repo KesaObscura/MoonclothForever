@@ -36,6 +36,7 @@ local winEmptyAt = 0   -- when the window began to show no cooldown
 local limit = FALLBACK_CD + DAY  -- no wait can be longer than this
 local wasReady, primed = {}, false
 local fresh              -- the key of a tailor just written down for the first time: told in chat
+local remind             -- after login: say once on a hidden tailor that its icon is hidden
 local wanted             -- whether the icon was last meant to show
 local other              -- another addon hid the icon while it was meant to show: left hidden
 
@@ -612,6 +613,7 @@ local function Snooze()
     -- one that got ready this second and is not told yet still brings the icon back
     if now and ReadyAt(e.c, now) <= now and (wasReady[e.key] or Fighting()) then e.c.hid = true end
   end
+  remind = false -- just told
   Say(L.hidden)
   Update()
 end
@@ -961,6 +963,11 @@ local function Tick()
     fresh = nil
     if not c.ignored and not c.gone then Say(format(L.listed, name, LeftText(ReadyAt(c, now) - now))) end
   end
+  if remind and me and now and not testMode and not Fighting() then
+    remind = false
+    c = db.chars[me.key]
+    if c and c.hid and not c.ignored and snoozed then Say(L.listHidden) end
+  end
   if icon and icon:IsShown() and TipIsMine() and not Fighting() then
     local text = TipText()
     if text ~= tipText then
@@ -997,7 +1004,7 @@ local function OnEvent(_, event, a, _, c)
     limit = math.max(BaseCooldown(), FALLBACK_CD) + DAY
     C_Timer.NewTicker(1, function() Safe(Tick) end)
     C_Timer.After(GRACE + 2, function() -- the game may answer only a moment after login
-      dirty = true
+      dirty, remind = true, remind == nil
       if me and not db.chars[me.key] then scanDue = true end -- a new tailor in an open window
     end)
     Safe(CreateIcon)

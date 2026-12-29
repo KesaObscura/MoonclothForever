@@ -42,7 +42,8 @@ hide it. Type `/mcf` for the **Mooncloth timer** of every tailor.
   (can be switched off).
 - **Hide for now.** Ctrl+right-click hides the icon, also after a login, until another tailor
   becomes ready, or the same one again after its next Mooncloth. `/mcf show` or a click on
-  Mooncloth Forever in the addon list at the minimap brings it back sooner.
+  Mooncloth Forever in the addon list at the minimap brings it back sooner. After a login on the
+  hidden tailor itself, one line in chat reminds you.
 - **A line in chat** when a tailor becomes ready while you play, and a sound if you like (off by
   default); during a fight both wait until it is over.
 - **Move, resize, lock.** Ctrl+drag it anywhere.

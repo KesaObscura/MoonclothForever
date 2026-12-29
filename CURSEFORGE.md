@@ -27,7 +27,7 @@ Mooncloth has a cooldown of about 4 days, easy to lose track of on an alt you ra
 - **An icon with the tailor's name**; "+1", "+2" when several tailors are ready
 - **Mooncloth timer per tailor:** type `/mcf`, or hover or click the icon while it shows, for "Ready" or the time left; hovering Mooncloth Forever in the addon list at the minimap shows it too
 - **Hides in combat** and returns after the fight (can be switched off)
-- **Ctrl+right-click** hides it, also after a login, until another tailor becomes ready, or the same one again after its next Mooncloth; `/mcf show` or a click on Mooncloth Forever in the addon list at the minimap brings it back sooner
+- **Ctrl+right-click** hides it, also after a login, until another tailor becomes ready, or the same one again after its next Mooncloth; `/mcf show` or a click on Mooncloth Forever in the addon list at the minimap brings it back sooner. After a login on the hidden tailor itself, one line in chat reminds you
 - **A line in chat** when a tailor becomes ready while you play, and a sound if you like; during a fight both wait until it is over
 - **Ctrl+drag, resize, lock**
 - **9 languages:** English, Deutsch, Русский, Español, Français, Português, 한국어, 简体中文, 繁體中文
