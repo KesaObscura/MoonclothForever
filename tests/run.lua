@@ -1113,6 +1113,210 @@ test("the icon keeps its place on the screen at another interface scale or resol
   eq(icon().point[4], 300, "no screen size yet")
 end)
 
+both("test mode during a hiding: no hidden line, own answers of /mcf show, the hiding stays", function()
+  tailor(nil)
+  M.login(root)
+  M.pass(2)
+  local L = M.ns.L
+  M.slash("hide")
+  M.slash("test")
+  M.chat = {}
+  M.slash("")
+  ok(not M.said(L.listHidden), "said in test mode")
+  M.slash("test")
+  eq(icon().shown, false, "the test ended the hiding")
+  M.slash("test")
+  M.combat = true M.fire("PLAYER_REGEN_DISABLED")
+  M.chat = {}
+  M.slash("show")
+  ok(not M.said(L.shownFight), "the icon is on the screen already")
+  M.combat = false M.fire("PLAYER_REGEN_ENABLED")
+  M.slash("test")
+  M.slash("forget " .. ME())
+  stored("Waiting", M.server + DAY)
+  M.slash("test")
+  M.chat = {}
+  M.slash("show")
+  ok(M.said("Waiting: ") and not M.said(L.showNone), "says no icon although the test shows it")
+end)
+
+both("add shows a tailor that was hidden before it was forgotten", function()
+  tailor(nil)
+  M.login(root)
+  M.pass(15)
+  M.slash("hide")
+  M.slash("forget " .. ME())
+  M.slash("add")
+  eq(icon().shown, true)
+end)
+
+test("broken saved hidden marks and screen sizes are dropped", function()
+  stored("Tailor", M.server - 10)
+  entry().hid = "x"
+  MoonclothForeverDB.pos = { x = 300, y = 200, w = 1365, h = "x" }
+  alt()
+  M.login(root)
+  eq(icon().shown, true, "hidden by a broken mark")
+  eq(icon().point[4], 300)
+end)
+
+test("a new screen size does not take the icon off the cursor", function()
+  tailor(nil)
+  M.login(root)
+  M.pass(2)
+  ctrlDrag()
+  icon():ClearAllPoints()
+  M.screen = { 2730, 1536 }
+  M.fire("UI_SCALE_CHANGED")
+  eq(icon().point, nil, "placed while on the cursor")
+  icon().center = { 1000, 192 }
+  icon().scripts.OnDragStop(icon())
+  eq(MoonclothForeverDB.pos.w, 2730) eq(icon().point[4], 1000)
+end)
+
+test("without an icon, show says so and a new screen size does no harm", function()
+  tailor(nil)
+  local make = CreateFrame
+  CreateFrame = function(kind, name) if kind == "Button" then error("no button") end return make(kind, name) end
+  local fine, err = pcall(function()
+    M.login(root)
+    M.fire("UI_SCALE_CHANGED")
+    M.chat = {}
+    M.slash("show")
+    ok(M.said(M.ns.L.noIcon), table.concat(M.chat, " / "))
+  end)
+  CreateFrame = make
+  if not fine then error(err, 0) end
+end, 1)
+
+both("a hiding that ends at a tailor's ready moment shows the icon and its flash at once", function()
+  tailor(nil)
+  stored("Second", M.server + 30)
+  M.login(root)
+  M.pass(2)
+  M.slash("hide")
+  M.pass(40)
+  eq(icon().shown, true)
+  ok(icon().flashAnim.played and not icon().flashAnim.playedHidden, "flash played while hidden")
+end)
+
+both("a tailor that got ready in a fight and was hidden in it is still told after it", function()
+  alt()
+  stored("First", M.server - 10)
+  stored("Second", M.server + 20)
+  M.login(root)
+  M.pass(2)
+  M.combat = true M.fire("PLAYER_REGEN_DISABLED")
+  M.slash("combat off")
+  M.pass(30)
+  M.slash("hide")
+  M.chat = {}
+  M.combat = false M.fire("PLAYER_REGEN_ENABLED")
+  M.pass(2)
+  ok(M.said("Second"), "not told")
+  eq(icon().shown, false)
+end)
+
+both("show right after another addon hid the icon says it is back", function()
+  tailor(nil)
+  M.login(root)
+  M.pass(2)
+  icon():Hide()
+  M.chat = {}
+  M.slash("show")
+  eq(icon().shown, true)
+  ok(M.said(M.ns.L.shown), table.concat(M.chat, " / "))
+end)
+
+both("a new tailor forgotten in the fight it was found in is not told as listed", function()
+  M.name = "Tailor"
+  M.login(root)
+  M.pass(2)
+  M.combat = true M.fire("PLAYER_REGEN_DISABLED")
+  craft(4 * DAY)
+  M.pass(2)
+  ok(entry(), "not written down")
+  M.slash("forget " .. ME())
+  M.combat = false M.fire("PLAYER_REGEN_ENABLED")
+  M.chat = {}
+  M.pass(3)
+  ok(not M.said("on the list now"), table.concat(M.chat, " / "))
+end)
+
+test("the icon keeps its place also when the new screen size comes after the event", function()
+  tailor(nil)
+  MoonclothForeverDB.pos = { x = 300, y = 200, w = 1365, h = 768 }
+  M.login(root)
+  M.fire("UI_SCALE_CHANGED")
+  M.screen = { 2730, 1536 }
+  M.pass(3)
+  eq(icon().point[4], 600)
+end)
+
+test("a wrong computer clock at login does not end a hiding", function()
+  alt()
+  stored("Tailor", M.server - 600)
+  M.login(root) M.pass(3) M.slash("hide")
+  M.serverTime, M.clock = 0, M.server - 3600
+  M.login(root)
+  M.serverTime, M.clock = nil, nil
+  M.pass(5)
+  eq(icon().shown, false)
+end)
+
+test("a place saved by an earlier version keeps too once the interface scale changes", function()
+  tailor(nil)
+  MoonclothForeverDB.pos = { x = 300, y = 200 }
+  M.login(root)
+  M.pass(15)
+  eq(icon().point[4], 300)
+  M.screen = { 2730, 1536 }
+  M.fire("UI_SCALE_CHANGED")
+  eq(icon().point[4], 600) eq(icon().point[5], 400)
+end)
+
+both("an icon hidden by another addon is not called hidden once no tailor is ready", function()
+  tailor(nil)
+  M.login(root)
+  M.pass(2)
+  icon():Hide()
+  M.pass(2)
+  craft(4 * DAY)
+  M.pass(3)
+  M.chat = {}
+  M.slash("")
+  ok(not M.said(M.ns.L.listHidden), "called hidden")
+  M.chat = {}
+  M.slash("hide")
+  ok(M.said(M.ns.L.showNone), "/mcf hide gives no reason")
+end)
+
+both("a tailor that gets ready in the second of the hiding still brings the icon back", function()
+  tailor(nil)
+  stored("Second", M.server + 30)
+  M.login(root)
+  M.pass(28)
+  local b = MoonclothForeverDB.chars["Second-" .. W.realm]
+  b.readyAt = M.server
+  ctrlClick()
+  M.pass(2)
+  ok(M.said("Second"), "not told")
+  eq(icon().shown, true)
+end)
+
+test("a hidden tailor that loses and learns the recipe again shows", function()
+  tailor(nil)
+  M.login(root)
+  M.pass(15)
+  M.slash("hide")
+  M.book = false M.fire("SPELLS_CHANGED")
+  M.pass(25)
+  ok(entry().gone, "still listed")
+  M.book = true M.fire("SPELLS_CHANGED")
+  M.pass(25)
+  eq(icon().shown, true)
+end)
+
 test("two spaces between the names are one", function()
   alt()
   stored("Tailor Needle", M.server + DAY)

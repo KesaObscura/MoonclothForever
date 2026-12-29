@@ -285,7 +285,7 @@ local function SetWait(left)
   local now = Now()
   if not now then return end
   local c = Track()
-  if c then c.readyAt = now + ceil(left) + 1 end -- a second late rather than early
+  if c then c.readyAt, c.hid = now + ceil(left) + 1, nil end -- a second late rather than early
 end
 
 -- the game names no cooldown for this character. A stored wait ends only when `sure`; a new tailor
@@ -340,7 +340,7 @@ local function Refresh()
       bookNoAt = bookNoAt or GetTime()
       if GetTime() - bookNoAt < GRACE then return end
       if not OwnWindow() then
-        c.gone = true
+        c.gone, c.hid = true, nil
         wasReady[me.key] = nil
         Say(format(L.gone, c.name or me.key))
         return
@@ -389,7 +389,7 @@ local function Crafted()
   if not db or not me then return end
   Adopt()
   local c, now = Track(true), Now()
-  if now then c.readyAt = now + BaseCooldown() end
+  if now then c.readyAt, c.hid = now + BaseCooldown(), nil end
   sawWait, winWait, emptyScans = false, false, 0
   dirty, scanDue = true, true
 end
@@ -489,7 +489,7 @@ local function Update()
       end
     else
       wasReady[e.key] = false
-      e.c.hid = nil -- hidden only for the Mooncloth that was ready then
+      if fromServer then e.c.hid = nil end -- hidden only for the Mooncloth that was ready then
     end
   end
   for key in pairs(wasReady) do
@@ -502,6 +502,7 @@ local function Update()
   if new then Alert(new) end
   if not icon then return count end
   if icon:IsShown() then other = false elseif wanted == true then other = true end
+  if count == 0 and not testMode then other = false end -- nothing to show, so nothing is hidden
   local show = testMode or (count > 0 and not snoozed and not (db.combat and fight))
   if show then
     local text = first
@@ -584,12 +585,14 @@ end
 
 -- the saved place is the icon's centre on the screen, so a new size does not move it; with the size
 -- the screen had then, so another interface scale or resolution does not move it either
+local placedW, placedH -- the screen's size at the last placing
 local function Place()
   local s, p = db.scale, db.pos
   icon:SetScale(s)
   icon:ClearAllPoints()
   local kx, ky = 1, 1
   local w, h = Screen()
+  placedW, placedH = w, h
   if w and p and p.w then kx, ky = w / p.w, h / p.h end
   if not (p and pcall(icon.SetPoint, icon, "CENTER", UIParent, "BOTTOMLEFT", p.x * kx / s, p.y * ky / s)) then
     db.pos = nil
@@ -603,7 +606,8 @@ local function Snooze()
   if testMode then Say(TestText()) return end
   local now = Now()
   for _, e in ipairs(Sorted()) do
-    if now and ReadyAt(e.c, now) <= now then e.c.hid = true end
+    -- one that got ready this second and is not told yet still brings the icon back
+    if now and ReadyAt(e.c, now) <= now and (wasReady[e.key] or Fighting()) then e.c.hid = true end
   end
   Say(L.hidden)
   Update()
@@ -867,7 +871,9 @@ local function Slash(msg)
     elseif was then Say(L.shown)
     else PrintList() end
   elseif cmd == "hide" then
-    if not testMode and (Update() or 0) == 0 then PrintList() else Snooze() end
+    if not testMode and (Update() or 0) == 0 then
+      if PrintList() > 0 then print("  " .. L.showNone) end
+    else Snooze() end
   elseif cmd == "scale" then
     local n = tonumber((rest:gsub(",", "."):gsub("%%", "")))
     if n and n == n and n <= 5 then n = n * 100 end
@@ -939,6 +945,12 @@ local function Tick()
   if emptyAt and GetTime() - emptyAt >= CALM then dirty = true end
   if bookNoAt and GetTime() - bookNoAt >= GRACE then dirty = true end
   if dirty then Refresh() end
+  if icon and not icon.dragging then
+    local w, h = Screen()
+    if w and (w ~= placedW or h ~= placedH) then Place() end
+    local p = db and db.pos
+    if w and p and not p.w and not Early() then p.w, p.h = w, h end -- a place saved by an older version
+  end
   Update()
   local c = fresh and db.chars[fresh]
   if c and now and not Fighting() then
