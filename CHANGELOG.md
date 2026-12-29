@@ -1,6 +1,6 @@
 **Mooncloth Forever 1.0.8**
 
-- A hidden icon stays hidden, also after a login or reload: until another tailor is ready, or the same one again after its next Mooncloth. `/mcf show` brings it back at any time
+- A hidden icon stays hidden, also after a login or reload: until another tailor becomes ready, or the same one again after its next Mooncloth. `/mcf show` brings it back at any time
 - `/mcf` and the addon menu at the minimap say when the icon is hidden, and how to bring it back
 - `/mcf show` says why there is no icon: no tailor is ready yet, or a fight is on. `/mcf hide` says so too when there is nothing to hide
 - A line in chat tells you when a tailor is on the list for the first time, with the time it still has to wait

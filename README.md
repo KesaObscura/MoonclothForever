@@ -73,7 +73,7 @@ reloads and a computer restart; the icon comes within a second of the end of the
 | `/mcf lock` | Lock or unlock the position |
 | `/mcf combat` | Hide in combat, on or off (default: on) |
 | `/mcf sound` | Sound when a tailor becomes ready, on or off (default: off) |
-| `/mcf hide` | Hide the icon until another tailor is ready, or the same one again after its next Mooncloth (same as Ctrl+right-click) |
+| `/mcf hide` | Hide the icon until another tailor becomes ready, or the same one again after its next Mooncloth (same as Ctrl+right-click) |
 | `/mcf show` | Bring back a hidden icon |
 | `/mcf reset` | Default position and size |
 | `/mcf forget Name Surname` | Take a character off the list. It comes back when it makes Mooncloth again |

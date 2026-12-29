@@ -48,7 +48,7 @@ Mooncloth has a cooldown of about 4 days, easy to lose track of on an alt you ra
 - `/mcf lock` - lock or unlock the position
 - `/mcf combat` - hide in combat, on or off (default: on)
 - `/mcf sound` - sound when ready, on or off (default: off)
-- `/mcf hide` - hide the icon until another tailor is ready, or the same one again after its next Mooncloth (same as Ctrl+right-click)
+- `/mcf hide` - hide the icon until another tailor becomes ready, or the same one again after its next Mooncloth (same as Ctrl+right-click)
 - `/mcf show` - bring back a hidden icon
 - `/mcf reset` - default position and size
 - `/mcf forget Name Surname` - take a character off the list; it comes back when it makes Mooncloth again

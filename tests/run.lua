@@ -1317,6 +1317,112 @@ test("a hidden tailor that loses and learns the recipe again shows", function()
   eq(icon().shown, true)
 end)
 
+test("the once-a-second look leaves the icon on the cursor", function()
+  tailor(nil)
+  M.login(root)
+  M.pass(2)
+  ctrlDrag()
+  icon():ClearAllPoints()
+  M.screen = { 2730, 1536 }
+  M.pass(2)
+  eq(icon().point, nil, "placed while on the cursor")
+end)
+
+test("a screen size that is not final yet at login is not taken for an older place", function()
+  tailor(nil)
+  MoonclothForeverDB.pos = { x = 300, y = 200 }
+  M.screen = { 2730, 1536 }
+  M.login(root)
+  M.pass(3)
+  M.screen = { 1365, 768 }
+  M.pass(20)
+  eq(icon().point[4], 300) eq(MoonclothForeverDB.pos.w, 1365)
+end)
+
+test("a second change of the screen, and a login after it, keep the relative place", function()
+  tailor(nil)
+  MoonclothForeverDB.pos = { x = 300, y = 200, w = 1365, h = 768 }
+  M.login(root)
+  M.pass(15)
+  M.screen = { 2730, 1536 }
+  M.pass(15)
+  M.login(root)
+  eq(icon().point[4], 600)
+  M.screen = { 1365, 768 }
+  M.pass(2)
+  eq(icon().point[4], 300) eq(icon().point[5], 200)
+end)
+
+test("a new width or a new height alone moves the icon too, and it is placed only then", function()
+  tailor(nil)
+  MoonclothForeverDB.pos = { x = 300, y = 200, w = 1365, h = 768 }
+  M.login(root)
+  M.screen = { 2730, 768 } M.pass(1)
+  eq(icon().point[4], 600)
+  M.screen = { 2730, 1536 } M.pass(1)
+  eq(icon().point[5], 400)
+  local at = icon().point
+  M.pass(3)
+  ok(icon().point == at, "placed again each second")
+end)
+
+both("without the server's time a new Mooncloth still ends the hiding", function()
+  tailor(nil)
+  M.serverTime = 0
+  M.login(root)
+  M.pass(15)
+  M.slash("hide")
+  ok(entry().hid)
+  craft(nil)
+  eq(entry().hid, nil, "still marked after the craft")
+  M.reset() M.surname = W.surname M.realm = W.realm MoonclothForeverDB = nil
+  tailor(nil)
+  M.serverTime = 0
+  M.login(root)
+  M.pass(15)
+  M.slash("hide")
+  ok(entry().hid)
+  M.cd = { M.uptime, 4 * DAY } M.fire("SPELL_UPDATE_COOLDOWN")
+  M.pass(2)
+  eq(entry().hid, nil, "still marked although the game names a wait")
+end)
+
+both("test mode with nobody ready: an icon hidden by another addon is left alone", function()
+  tailor(DAY)
+  M.login(root)
+  M.pass(2)
+  M.slash("test")
+  icon():Hide()
+  M.pass(3)
+  eq(icon().shown, false, "shown against the other addon")
+end)
+
+test("a screen size of zero is dropped; an empty list gives one answer to hide", function()
+  tailor(nil)
+  MoonclothForeverDB.pos = { x = 300, y = 200, w = 0, h = 768 }
+  M.login(root)
+  eq(icon().point[4], 300)
+  M.pass(2)
+  M.slash("forget " .. ME())
+  M.chat = {}
+  M.slash("hide")
+  ok(not M.said(M.ns.L.showNone))
+end)
+
+test("a computer clock that is ahead does not end a hiding for good", function()
+  alt()
+  stored("Alice", M.server - 600)
+  stored("Cora", M.server + 1800)
+  M.login(root)
+  M.pass(3)
+  M.slash("hide")
+  M.serverTime, M.clock = 0, M.server + 3600
+  M.login(root)
+  M.serverTime, M.clock = nil, nil
+  M.pass(5)
+  eq(icon().shown, false)
+end)
+
 test("two spaces between the names are one", function()
   alt()
   stored("Tailor Needle", M.server + DAY)

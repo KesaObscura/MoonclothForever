@@ -497,7 +497,10 @@ local function Update()
   end
   primed = true
   -- hidden by hand until another tailor is ready; in a fight that waits for the end, like its chat line
-  if hid > 0 and hid < count and not fight then Unhide() hid = 0 end
+  if hid > 0 and hid < count and not fight then
+    if fromServer then Unhide() end -- the computer's clock may be wrong: the marks stay
+    hid = 0
+  end
   snoozed = hid > 0
   if new then Alert(new) end
   if not icon then return count end
