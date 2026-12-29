@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.0.7"
+ns.VERSION = "1.0.8"
 ns.BUILD = ("$Format:%h$"):match("^%x+$")
 ns.VERSION_TEXT = ns.VERSION .. (ns.BUILD and " (" .. ns.BUILD .. ")" or "")
 
@@ -23,7 +23,8 @@ local PREFIX = "|cff" .. COLOR .. "Mooncloth Forever|r: "
 local DEFAULTS = { scale = 1, locked = false, combat = true, sound = false }
 
 local db, me, icon
-local inCombat, snoozed, testMode = false, false, false
+local inCombat, testMode = false, false
+local snoozed = false    -- the icon is hidden: every ready tailor was hidden by hand (`c.hid`, saved)
 local dirty, scanDue, windowOpen = false, false, false
 local loginAt          -- GetTime() at login
 local sawWait = false  -- the game has named this character's running cooldown in this session
@@ -34,6 +35,7 @@ local emptyScans = 0   -- times in a row the open window showed the recipe witho
 local winEmptyAt = 0   -- when the window began to show no cooldown
 local limit = FALLBACK_CD + DAY  -- no wait can be longer than this
 local wasReady, primed = {}, false
+local fresh              -- the key of a tailor just written down for the first time: told in chat
 local wanted             -- whether the icon was last meant to show
 local other              -- another addon hid the icon while it was meant to show: left hidden
 
@@ -135,12 +137,15 @@ local function InitDB()
       if type(c.name) ~= "string" or c.name == "" then c.name = nil end
       if type(c.realm) ~= "string" then c.realm = nil end
       c.ignored, c.gone, c.book = c.ignored == true or nil, c.gone == true or nil, c.book == true or nil
+      c.hid = c.hid == true or nil
     end
   end
   local p = db.pos
   if type(p) ~= "table" or not Num(p.x) or not Num(p.y)
       or p.x < 0 or p.y < 0 or p.x > 20000 or p.y > 20000 then
     db.pos = nil
+  elseif not (Num(p.w) and Num(p.h) and p.w > 0 and p.h > 0) then
+    p.w, p.h = nil, nil
   end
 end
 
@@ -201,6 +206,7 @@ local function Track(sure)
     c = { readyAt = 0 }
     db.chars[me.key] = c
     wasReady[me.key] = true -- a tailor seen for the first time is not announced
+    fresh = me.key
   end
   c.ignored, c.gone = nil, nil
   c.name, c.realm = me.name, me.realm
@@ -428,9 +434,16 @@ local function Ring()
   end
 end
 
--- tailors that became ready while playing: one chat line and one sound; ends a hiding
-local function Alert(names)
+-- the icon comes back, whoever hid it
+local function Unhide()
+  for _, c in pairs(db.chars) do c.hid = nil end
   snoozed, other, wanted = false, false, nil
+end
+
+-- tailors that became ready while playing: one chat line and one sound; ends a hiding by another
+-- addon, unless they were hidden by hand before they could be told
+local function Alert(names)
+  if not snoozed then other, wanted = false, nil end
   Say(format(L.nowReady, table.concat(names, ", ")))
   Ring()
 end
@@ -455,7 +468,7 @@ local function Update()
   if not db then return end
   local now, fight = Now(), Fighting()
   if not now then return end
-  local first, count, new = nil, 0, nil
+  local first, count, hid, new = nil, 0, 0, nil
   local list, names = Sorted(), {}
   for _, e in ipairs(list) do
     local bare = e.short:match("^(%S+) ") or e.short
@@ -466,6 +479,7 @@ local function Update()
     if ready then
       count = count + 1
       first = first or e.short
+      if e.c.hid then hid = hid + 1 end
       if not primed then
         wasReady[e.key] = true
       elseif not wasReady[e.key] and not fight then -- in a fight it waits for the end
@@ -475,12 +489,16 @@ local function Update()
       end
     else
       wasReady[e.key] = false
+      e.c.hid = nil -- hidden only for the Mooncloth that was ready then
     end
   end
   for key in pairs(wasReady) do
     if not db.chars[key] or db.chars[key].ignored or db.chars[key].gone then wasReady[key] = nil end
   end
   primed = true
+  -- hidden by hand until another tailor is ready; in a fight that waits for the end, like its chat line
+  if hid > 0 and hid < count and not fight then Unhide() hid = 0 end
+  snoozed = hid > 0
   if new then Alert(new) end
   if not icon then return count end
   if icon:IsShown() then other = false elseif wanted == true then other = true end
@@ -524,6 +542,9 @@ local function AnyForgotten()
   return false
 end
 
+-- hidden by hand or by another addon, not just for a fight
+local function Hidden() return not testMode and (snoozed or other) or false end
+
 local function FillTooltip(tt, hints)
   tt:AddDoubleLine("Mooncloth Forever", "v" .. ns.VERSION_TEXT, 0xe6 / 255, 0xcc / 255, 0x80 / 255, 0.7, 0.7, 0.7)
   local n = Rows(function(name, text, ready)
@@ -531,34 +552,46 @@ local function FillTooltip(tt, hints)
     else tt:AddDoubleLine(name, text, 1, 1, 1, 0.7, 0.7, 0.7) end
   end)
   if n == 0 then tt:AddLine(AnyForgotten() and L.tipEmpty or L.tipNone, 1, 1, 1, true) end
+  if not hints and Hidden() then tt:AddLine(L.listHidden, 0.6, 0.8, 1, true) end
   if hints then
     tt:AddLine(L.tipClick, 0.6, 0.8, 1, true)
     tt:AddLine(db.locked and L.tipLocked or L.tipDrag, 0.6, 0.8, 1, true)
-    if not testMode then tt:AddLine(L.tipHide, 0.6, 0.8, 1, true) end
+    tt:AddLine(testMode and L.tipTest or L.tipHide, 0.6, 0.8, 1, true)
     if n > 0 then tt:AddLine(L.tipForget, 0.6, 0.8, 1, true) end
   end
 end
 
 local function PrintList()
-  if not db then return end
+  if not db then return 0 end
   local lines = {}
   local n = Rows(function(name, text, ready)
     lines[#lines + 1] = "  " .. name .. ": " .. (ready and "|cff33ff33" or "|cffbbbbbb") .. text .. "|r"
   end)
   if n == 0 then
     Say(AnyForgotten() and L.tipEmpty or L.tipNone)
-    return
+    return n
   end
   Say(L.listHead)
   for _, line in ipairs(lines) do print(line) end
+  if Hidden() then print("  " .. L.listHidden) end
+  return n
 end
 
--- the saved place is the icon's centre on the screen, so a new size does not move it
+local function Screen()
+  local w, h = Call(UIParent.GetWidth, UIParent), Call(UIParent.GetHeight, UIParent)
+  if Num(w) and Num(h) and w > 0 and h > 0 then return w, h end
+end
+
+-- the saved place is the icon's centre on the screen, so a new size does not move it; with the size
+-- the screen had then, so another interface scale or resolution does not move it either
 local function Place()
   local s, p = db.scale, db.pos
   icon:SetScale(s)
   icon:ClearAllPoints()
-  if not (p and pcall(icon.SetPoint, icon, "CENTER", UIParent, "BOTTOMLEFT", p.x / s, p.y / s)) then
+  local kx, ky = 1, 1
+  local w, h = Screen()
+  if w and p and p.w then kx, ky = w / p.w, h / p.h end
+  if not (p and pcall(icon.SetPoint, icon, "CENTER", UIParent, "BOTTOMLEFT", p.x * kx / s, p.y * ky / s)) then
     db.pos = nil
     icon:SetPoint("CENTER", UIParent, "CENTER", -280 / s, 120 / s)
   end
@@ -568,7 +601,10 @@ local function TestText() return db.locked and L.testLocked or L.testOn end
 
 local function Snooze()
   if testMode then Say(TestText()) return end
-  snoozed = true
+  local now = Now()
+  for _, e in ipairs(Sorted()) do
+    if now and ReadyAt(e.c, now) <= now then e.c.hid = true end
+  end
   Say(L.hidden)
   Update()
 end
@@ -672,7 +708,8 @@ local function CreateIcon()
     self:StopMovingOrSizing()
     local x, y = self:GetCenter()
     if Num(x) and Num(y) then
-      db.pos = { x = x * db.scale, y = y * db.scale }
+      local w, h = Screen()
+      db.pos = { x = x * db.scale, y = y * db.scale, w = w, h = h }
       Place()
     end
   end
@@ -785,6 +822,7 @@ local function Add(text)
   if ((left or 0) == 0 and Early()) or (not left and (not c or c.readyAt > (Now() or 0))) then Say(L.addLater) return end
   Adopt()
   c = Track(true)
+  c.hid, fresh = nil, nil -- asked for by hand: shown, and told below
   -- asked for by hand: the game's answer counts at once, unless the own window named a wait
   if left == 0 and not winWait then c.readyAt = 0 end
   wasReady[me.key] = true -- put back by hand: not announced
@@ -805,7 +843,7 @@ end
 
 local function Slash(msg)
   if not db then return end
-  local cmd, rest = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
+  local cmd, rest = (msg or ""):gsub("%s+", " "):match("^ ?(%S*) ?(.-) ?$")
   cmd = cmd:lower()
   if cmd == "" or cmd == "list" then
     PrintList()
@@ -820,15 +858,16 @@ local function Slash(msg)
     if testMode then Ring() end
     Update()
   elseif cmd == "show" then
-    local was = snoozed or other or (icon and wanted == true and not icon:IsShown())
-    snoozed, other, wanted = false, false, nil
-    if was and (Update() or 0) > 0 then
-      Say(db.combat and Fighting() and L.shownFight or L.shown)
-    else
-      PrintList()
-    end
+    if not icon then Say(L.noIcon) return end
+    local was = snoozed or other or (wanted == true and not icon:IsShown())
+    Unhide()
+    if (Update() or 0) == 0 then
+      if PrintList() > 0 and not testMode then print("  " .. L.showNone) end
+    elseif db.combat and Fighting() and not testMode then Say(L.shownFight)
+    elseif was then Say(L.shown)
+    else PrintList() end
   elseif cmd == "hide" then
-    if not testMode and not snoozed and (Update() or 0) == 0 then PrintList() else Snooze() end
+    if not testMode and (Update() or 0) == 0 then PrintList() else Snooze() end
   elseif cmd == "scale" then
     local n = tonumber((rest:gsub(",", "."):gsub("%%", "")))
     if n and n == n and n <= 5 then n = n * 100 end
@@ -872,7 +911,7 @@ SlashCmdList["MOONCLOTHFOREVER"] = function(msg) Safe(Slash, msg) end
 function MoonclothForever_OnCompartmentClick()
   Safe(function()
     if not db then return end
-    snoozed, other, wanted = false, false, nil -- a hidden icon comes back
+    Unhide()
     Update()
     PrintList()
   end)
@@ -901,6 +940,12 @@ local function Tick()
   if bookNoAt and GetTime() - bookNoAt >= GRACE then dirty = true end
   if dirty then Refresh() end
   Update()
+  local c = fresh and db.chars[fresh]
+  if c and now and not Fighting() then
+    local name = ShowName(c, fresh)
+    fresh = nil
+    if not c.ignored and not c.gone then Say(format(L.listed, name, LeftText(ReadyAt(c, now) - now))) end
+  end
   if icon and icon:IsShown() and TipIsMine() and not Fighting() then
     local text = TipText()
     if text ~= tipText then
@@ -921,7 +966,8 @@ do -- an event this client does not have is left out
   local ok, done = pcall(boot.RegisterUnitEvent, boot, "UNIT_SPELLCAST_SUCCEEDED", "player")
   if not (ok and done) then pcall(boot.RegisterEvent, boot, "UNIT_SPELLCAST_SUCCEEDED") end
   for _, e in ipairs({ "SPELL_UPDATE_COOLDOWN", "SPELLS_CHANGED", "NEW_RECIPE_LEARNED", "TRADE_SKILL_SHOW",
-      "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED" }) do
+      "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED",
+      "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }) do
     pcall(boot.RegisterEvent, boot, e)
   end
 end
@@ -968,6 +1014,8 @@ local function OnEvent(_, event, a, _, c)
     windowOpen, scanDue, emptyScans = true, true, 0
   elseif event == "TRADE_SKILL_LIST_UPDATE" or event == "TRADE_SKILL_DATA_SOURCE_CHANGED" then
     if windowOpen then scanDue = true end
+  elseif event == "UI_SCALE_CHANGED" or event == "DISPLAY_SIZE_CHANGED" then
+    if icon and not icon.dragging then Place() end
   else
     dirty = true
   end

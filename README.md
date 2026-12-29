@@ -9,8 +9,7 @@
 A **Mooncloth cooldown tracker and reminder** for **World of Warcraft: Forever** (WoW Forever,
 "Classic+", client 1.60.1). Mooncloth has a cooldown of about 4 days, easy to lose track of on an
 alt. When one of your tailors can make it again, an icon with the tailor's name shows on
-**whichever character you are playing**, and comes back at every login until the Mooncloth is
-made. Type `/mcf` for the **Mooncloth timer** of every tailor.
+**whichever character you are playing**, and stays until the Mooncloth is made or you hide it. Type `/mcf` for the **Mooncloth timer** of every tailor.
 
 **Install, log in once on each tailor, done.** No other addons, no settings window, 9 languages.
 
@@ -40,9 +39,9 @@ made. Type `/mcf` for the **Mooncloth timer** of every tailor.
   minimap shows it too.
 - **Out of the way in combat.** The icon hides when a fight starts and returns after it
   (can be switched off).
-- **Hide for now.** Ctrl+right-click hides the icon until the next login or reload. A tailor that
-  becomes ready later shows it again, and so does a click on Mooncloth Forever in the addon list
-  at the minimap.
+- **Hide for now.** Ctrl+right-click hides the icon until the next Mooncloth is ready, on this or
+  another tailor. `/mcf show` or a click on Mooncloth Forever in the addon list at the minimap
+  brings it back sooner.
 - **A line in chat** when a tailor becomes ready while you play, and a sound if you like (off by
   default); during a fight both wait until it is over.
 - **Move, resize, lock.** Ctrl+drag it anywhere.
@@ -73,7 +72,7 @@ reloads and a computer restart; the icon comes within a second of the end of the
 | `/mcf lock` | Lock or unlock the position |
 | `/mcf combat` | Hide in combat, on or off (default: on) |
 | `/mcf sound` | Sound when a tailor becomes ready, on or off (default: off) |
-| `/mcf hide` | Hide the icon until the next login or reload, or until another tailor is ready (same as Ctrl+right-click) |
+| `/mcf hide` | Hide the icon until the next Mooncloth is ready (same as Ctrl+right-click) |
 | `/mcf show` | Bring back a hidden icon |
 | `/mcf reset` | Default position and size |
 | `/mcf forget Name Surname` | Take a character off the list. It comes back when it makes Mooncloth again |
@@ -92,10 +91,10 @@ reloads and a computer restart; the icon comes within a second of the end of the
 - **Does it work in Classic Era, Anniversary or retail?** No. It is made for the WoW Forever
   client only (1.60.1, also the 1.60.2 test server).
 - **Where did the icon go?** It hides during a fight (`/mcf combat`), after a Ctrl+right-click and
-  when another addon hides it (`/mcf show` brings it back). Once
+  when another addon hides it (`/mcf` says so, `/mcf show` brings it back). Once
   the Mooncloth is made it goes out until the next one is ready, unless another tailor is ready too.
-- **I installed it and see nothing.** That is right as long as no tailor is ready. `/mcf` shows
-  what it knows, `/mcf test` shows the icon.
+- **I installed it and see nothing.** That is right as long as no tailor is ready. A line in chat
+  tells you when a tailor is on the list, `/mcf` shows the list, `/mcf test` shows the icon.
 - **Two game accounts or two computers?** Each keeps its own list. A tailor that made its
   Mooncloth on the other computer still shows as ready here until you log in on that tailor here.
   With two game windows of the same account open, the list follows the one you close last.

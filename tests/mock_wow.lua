@@ -25,6 +25,7 @@ function issecretvalue(v) return SECRET[v] ~= nil end
 -- Sets the world back: one account, nobody logged in.
 function M.reset()
   M.server, M.uptime = 1765000000, 5000 -- server clock (December 2025) and seconds since the computer started
+  M.screen = { 1365, 768 } -- size of the interface in its own units
   M.serverTime = nil    -- what the server clock answers instead, e.g. 0 or a secret
   M.clock = nil         -- the computer's own clock; nil = the server's
   M.combat = false
@@ -155,6 +156,8 @@ local REGION = {
   SetPoint = setPoint, SetAllPoints = function(self) self.fills = true end,
   SetSize = function(self, w, h) self.size = { w, h } end,
   ClearAllPoints = function(self) self.point, self.points = nil, nil end,
+  GetWidth = function(self) if self == UIParent then return M.screen[1] end return self.size and self.size[1] or 0 end,
+  GetHeight = function(self) if self == UIParent then return M.screen[2] end return self.size and self.size[2] or 0 end,
   GetCenter = function(self) if self.center then return self.center[1], self.center[2] end end,
 }
 local METHODS = {

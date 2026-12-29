@@ -1,6 +1,6 @@
 **Mooncloth cooldown tracker and reminder for World of Warcraft: Forever (WoW Forever, Classic+): when one of your tailors can make Mooncloth again, you see it on whatever character you are playing.**
 
-Mooncloth has a cooldown of about 4 days, easy to lose track of on an alt you rarely log in. Mooncloth Forever shows an icon with the tailor's name on any character of your account, alts included, and brings it back at every login until the Mooncloth is made. Type `/mcf` for every tailor with "Ready" or the time left.
+Mooncloth has a cooldown of about 4 days, easy to lose track of on an alt you rarely log in. Mooncloth Forever shows an icon with the tailor's name on any character of your account, alts included, until the Mooncloth is made or you hide it. Type `/mcf` for every tailor with "Ready" or the time left.
 
 **Install, log in once on each tailor, done.** No setup, no settings window, 9 languages.
 
@@ -27,7 +27,7 @@ Mooncloth has a cooldown of about 4 days, easy to lose track of on an alt you ra
 - **An icon with the tailor's name**; "+1", "+2" when several tailors are ready
 - **Mooncloth timer per tailor:** type `/mcf`, or hover or click the icon while it shows, for "Ready" or the time left; hovering Mooncloth Forever in the addon list at the minimap shows it too
 - **Hides in combat** and returns after the fight (can be switched off)
-- **Ctrl+right-click** hides it until the next login or reload; a tailor that becomes ready later shows it again, and so does a click on Mooncloth Forever in the addon list at the minimap
+- **Ctrl+right-click** hides it until the next Mooncloth is ready, on this or another tailor; `/mcf show` or a click on Mooncloth Forever in the addon list at the minimap brings it back sooner
 - **A line in chat** when a tailor becomes ready while you play, and a sound if you like; during a fight both wait until it is over
 - **Ctrl+drag, resize, lock**
 - **9 languages:** English, Deutsch, Русский, Español, Français, Português, 한국어, 简体中文, 繁體中文
@@ -48,7 +48,7 @@ Mooncloth has a cooldown of about 4 days, easy to lose track of on an alt you ra
 - `/mcf lock` - lock or unlock the position
 - `/mcf combat` - hide in combat, on or off (default: on)
 - `/mcf sound` - sound when ready, on or off (default: off)
-- `/mcf hide` - hide the icon until the next login or reload, or until another tailor is ready (same as Ctrl+right-click)
+- `/mcf hide` - hide the icon until the next Mooncloth is ready (same as Ctrl+right-click)
 - `/mcf show` - bring back a hidden icon
 - `/mcf reset` - default position and size
 - `/mcf forget Name Surname` - take a character off the list; it comes back when it makes Mooncloth again
@@ -64,8 +64,8 @@ Mooncloth has a cooldown of about 4 days, easy to lose track of on an alt you ra
 - **Does it track transmutes, the Salt Shaker or other profession cooldowns?** No. Mooncloth Forever is not a general profession cooldown tracker: it knows Mooncloth and nothing else. That is why it needs no setup and no window.
 - **Does it work in Classic Era, Anniversary or retail?** No. It is made for the WoW Forever client only (1.60.1, also the 1.60.2 test server).
 - **Why is my tailor not in the list?** Log in on that tailor and stay on it for a quarter of a minute. If it is still missing, open its Tailoring window once.
-- **I installed it and see nothing.** That is right as long as no tailor is ready. `/mcf` shows what it knows, `/mcf test` shows the icon.
-- **Where did the icon go?** It hides during a fight (switch that off with `/mcf combat`), after a Ctrl+right-click and when another addon hides it (`/mcf show` brings it back). Once the Mooncloth is made it goes out until the next one is ready, unless another tailor is ready too.
+- **I installed it and see nothing.** That is right as long as no tailor is ready. A line in chat tells you when a tailor is on the list, `/mcf` shows the list, `/mcf test` shows the icon.
+- **Where did the icon go?** It hides during a fight (switch that off with `/mcf combat`), after a Ctrl+right-click and when another addon hides it (`/mcf` says so, `/mcf show` brings it back). Once the Mooncloth is made it goes out until the next one is ready, unless another tailor is ready too.
 - **Does it work across two game accounts or two computers?** No. Each game account on each computer keeps its own list. A tailor that made its Mooncloth on the other computer still shows as ready here until you log in on that tailor here. With two game windows of the same account open, the list follows the one you close last.
 - **A tailor I deleted, renamed or moved is still listed.** `/mcf forget Name Surname` takes it off the list.
 - **I took a tailor off the list by mistake.** Log in on it and type `/mcf add`. If that does not work, open its Tailoring window and type it again.
