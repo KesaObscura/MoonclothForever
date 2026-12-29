@@ -1423,6 +1423,22 @@ test("a computer clock that is ahead does not end a hiding for good", function()
   eq(icon().shown, false)
 end)
 
+both("a hiding ended by another tailor does not come back for the first one", function()
+  alt()
+  stored("Alice", M.server - 10)
+  stored("Bob", M.server + 20)
+  M.login(root)
+  M.pass(2)
+  M.slash("hide")
+  M.pass(25)
+  eq(icon().shown, true)
+  local c = MoonclothForeverDB.chars
+  eq(c["Alice-" .. W.realm].hid, nil, "still marked")
+  c["Bob-" .. W.realm].readyAt = M.server + DAY
+  M.pass(3)
+  eq(icon().shown, true, "Alice hidden again")
+end)
+
 test("two spaces between the names are one", function()
   alt()
   stored("Tailor Needle", M.server + DAY)
