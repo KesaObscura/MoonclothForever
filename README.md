@@ -9,7 +9,8 @@
 A **Mooncloth cooldown tracker and reminder** for **World of Warcraft: Forever** (WoW Forever,
 "Classic+", client 1.60.1). Mooncloth has a cooldown of about 4 days, easy to lose track of on an
 alt. When one of your tailors can make it again, an icon with the tailor's name shows on
-**whichever character you are playing**, and stays until the Mooncloth is made or you hide it. Type `/mcf` for the **Mooncloth timer** of every tailor.
+**whichever character you are playing**, at every login, until the Mooncloth is made or you
+hide it. Type `/mcf` for the **Mooncloth timer** of every tailor.
 
 **Install, log in once on each tailor, done.** No other addons, no settings window, 9 languages.
 
